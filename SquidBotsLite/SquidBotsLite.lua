@@ -288,7 +288,7 @@ K.CAPTION_SIZE, K.CAPTION_GAP, K.MIN_STEP, K.FALLBACK_STEP = 8, 3, 37, 52
 local BAR_ORDER = { "follow", "stay", "attack", "passive", "pull", "dungeon", "summon", "alts", "world", "recruit", "keys", "maintank", "release" }
 -- A member of unknown role is asked "co ?" this long after it shows up (a lfg recruit announces
 -- its role on its own first), and the "Strategies: ..." answer is hidden for K.PROBE_WINDOW seconds.
--- 3.2.1: asked once per bot and session (no more retry every 30 s), never in a battleground or arena.
+-- 3.4: asked once per bot and session (no more retry every 30 s), never in a battleground or arena.
 K.PROBE_DELAY, K.PROBE_WINDOW, K.AUTO_HUSH = 3, 10, 10
 local FORMATIONS = { { "near", "F_NEAR" }, { "line", "F_LINE" }, { "circle", "F_CIRCLE" }, { "shield", "F_SHIELD" },
 	{ "arrow", "F_ARROW" }, { "queue", "F_QUEUE" } }
@@ -529,7 +529,7 @@ local function Whisper(name, message)
 	SquidBotsLite_QuietWhisper(message, name)
 end
 
--- 3.2.1: a question the addon asks a bot on its own (the role probe, the alts' stats). With the AI chat of CoA Bots 3.4
+-- 3.4: a question the addon asks a bot on its own (the role probe, the alts' stats). With the AI chat of CoA Bots 3.4
 -- a bot may take it for a line of conversation and answer in plain words: whatever it whispers back within
 -- K.AUTO_HUSH seconds stays out of the chat frames (the addon still reads it).
 local autoHush = {}
@@ -3480,9 +3480,11 @@ local function VersionParts(text)
 	return parts
 end
 
+-- 3.4: the addon follows the server's major.minor (3.4); a server patch (3.4.1) needs no new addon, so only the
+-- first two numbers are compared.
 local function IsOlder(mine, theirs)
 	local a, b = VersionParts(mine), VersionParts(theirs)
-	for i = 1, math.max(#a, #b) do
+	for i = 1, 2 do
 		local x, y = a[i] or 0, b[i] or 0
 		if x ~= y then return x < y end
 	end
@@ -3520,7 +3522,7 @@ function dc.OnAddon(message)
 		local text = message:match("^CHAT\t(.*)$")
 		-- "Dungeon clear is not enabled for Heroic dungeons on this realm.": the tank already says it in the chat.
 		if text and text:find("^Dungeon clear is not enabled for") then return end
-		-- 3.2.1: the stand-alone DungeonClear addon prints the same line as "[DC] ...": with it loaded, it speaks alone.
+		-- 3.4: the stand-alone DungeonClear addon prints the same line as "[DC] ...": with it loaded, it speaks alone.
 		if IsAddOnLoaded("DungeonClear") then return end
 		if text and text ~= "" then DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[" .. L.DC_LINE .. "]|r " .. text) end
 		return
