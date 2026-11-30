@@ -3520,6 +3520,8 @@ function dc.OnAddon(message)
 		local text = message:match("^CHAT\t(.*)$")
 		-- "Dungeon clear is not enabled for Heroic dungeons on this realm.": the tank already says it in the chat.
 		if text and text:find("^Dungeon clear is not enabled for") then return end
+		-- 3.2.1: the stand-alone DungeonClear addon prints the same line as "[DC] ...": with it loaded, it speaks alone.
+		if IsAddOnLoaded("DungeonClear") then return end
 		if text and text ~= "" then DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[" .. L.DC_LINE .. "]|r " .. text) end
 		return
 	end
