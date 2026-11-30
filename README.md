@@ -1,6 +1,6 @@
 # SquidBots Manager
 
-A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.1.4.1**, made for CoA Bots 3.1.4.
+A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.4**, made for CoA Bots 3.4.
 
 A thin bar of buttons, the bots' roles drawn straight onto the party frames you already have, and offers arriving as small toasts. And for those who play their own alts as bots: **My alts**, **teams**, and a **bot sheet** for every one of them (gear in 3D, bags, quests, talents, favourite mount).
 
@@ -94,7 +94,7 @@ The **Keys** button (or `/sbl keys`): **Heal please**, **CC please** and **Taunt
 
 ## Version check
 
-At login the server names its CoA Bots version. When the server is ahead of the version the addon was made for, the addon says in chat that a new version is out.
+At login the server names its CoA Bots version. When the server is ahead of the version the addon was made for, the addon says in chat that a new version is out. Only the first two numbers count: a 3.4 addon is fine on a 3.4.1 server.
 
 ## Commands
 
