@@ -288,7 +288,8 @@ K.CAPTION_SIZE, K.CAPTION_GAP, K.MIN_STEP, K.FALLBACK_STEP = 8, 3, 37, 52
 local BAR_ORDER = { "follow", "stay", "attack", "passive", "pull", "dungeon", "summon", "alts", "world", "recruit", "keys", "maintank", "release" }
 -- A member of unknown role is asked "co ?" this long after it shows up (a lfg recruit announces
 -- its role on its own first), and the "Strategies: ..." answer is hidden for K.PROBE_WINDOW seconds.
-K.PROBE_DELAY, K.PROBE_WINDOW, K.PROBE_RETRY = 3, 10, 30
+-- 3.2.1: asked once per bot and session (no more retry every 30 s), never in a battleground or arena.
+K.PROBE_DELAY, K.PROBE_WINDOW, K.AUTO_HUSH = 3, 10, 10
 local FORMATIONS = { { "near", "F_NEAR" }, { "line", "F_LINE" }, { "circle", "F_CIRCLE" }, { "shield", "F_SHIELD" },
 	{ "arrow", "F_ARROW" }, { "queue", "F_QUEUE" } }
 -- The Passive button shows the bots' current state: a charge arrow while they fight, Zzz while passive.
@@ -526,6 +527,18 @@ end)
 
 local function Whisper(name, message)
 	SquidBotsLite_QuietWhisper(message, name)
+end
+
+-- 3.2.1: a question the addon asks a bot on its own (the role probe, the alts' stats). With the AI chat of CoA Bots 3.4
+-- a bot may take it for a line of conversation and answer in plain words: whatever it whispers back within
+-- K.AUTO_HUSH seconds stays out of the chat frames (the addon still reads it).
+local autoHush = {}
+local function AutoAsk(name, message)
+	autoHush[name] = GetTime() + K.AUTO_HUSH
+	Whisper(name, message)
+end
+local function Hushed(name)
+	return name and autoHush[name] and GetTime() < autoHush[name]
 end
 
 -- The role a member queued as in the Dungeon Finder (3.3.5: three booleans; later clients: one word), else nil.
@@ -2686,7 +2699,7 @@ local function AskAltStats()
 	for _, alt in ipairs(roster) do
 		if alt.online and (not altStatsAt[alt.name] or now - altStatsAt[alt.name] > 60) then
 			altStatsAt[alt.name] = now
-			Whisper(alt.name, "stats")
+			AutoAsk(alt.name, "stats")
 		end
 		-- Its specialization too, once a session, if it is in the group (the panel of specializations asks the same).
 		local info = SquidBotsLiteDB.altInfo and SquidBotsLiteDB.altInfo[alt.name]
@@ -3309,6 +3322,8 @@ end
 
 local function ProbeRoles()
 	if SquidBotsLiteDB.autoRoles == false then return end
+	local _, instanceType = IsInInstance()
+	if instanceType == "pvp" or instanceType == "arena" then return end
 	local now = GetTime()
 	-- Every subgroup of a raid (the raid frames show a "?" for a role not known).
 	local raid = GetNumRaidMembers()
@@ -3316,12 +3331,12 @@ local function ProbeRoles()
 		local unit = (raid > 0 and "raid" or "party") .. i
 		local name = UnitName(unit)
 		if name and name ~= UNKNOWNOBJECT and name ~= UnitName("player") and not roleByName[name] and UnitIsConnected(unit)
-			and (not probedAt[name] or now - probedAt[name] >= K.PROBE_RETRY)
+			and not probedAt[name]
 			and LooksLikeBot(name) then
 			firstSeen[name] = firstSeen[name] or now
 			if now - firstSeen[name] >= K.PROBE_DELAY then
 				probedAt[name] = now
-				Whisper(name, "co ?")
+				AutoAsk(name, "co ?")
 			end
 		end
 	end
@@ -3352,7 +3367,7 @@ local function OnStrategies(message, sender)
 end
 
 local function HideProbe(_, _, message, name)
-	if (InProbeWindow(name) and message == "co ?") or AwaitsStrategies(name, message) then
+	if (InProbeWindow(name) and message == "co ?") or AwaitsStrategies(name, message) or Hushed(name) then
 		return true
 	end
 end
