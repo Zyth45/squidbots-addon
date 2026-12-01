@@ -116,6 +116,8 @@ local STRINGS = {
 		ROLES_ON = "Automatic roles on: a bot of unknown role is asked \"co ?\" once, answer hidden.",
 		OUTDATED = "SquidBots Manager %s is older than CoA Bots %s on this server. New version: https://github.com/Zyth45/squidbots-addon/releases/latest",
 		ROLES_OFF = "Automatic roles off.",
+		ACKS = "%d bots: %s", ACKS_ON = "In a raid, the bots' \"Following\", \"Staying\"... come as one line.",
+		ACKS_OFF = "In a raid, each bot's \"Following\", \"Staying\"... shows again.",
 		SPECS = "Specializations", SPEC_MENU = "Specialization", SPEC_OPEN = "All the group's specializations...",
 		MY_ROLE = "My role:", ROLE_TANK = "Tank", ROLE_HEAL = "Healer", ROLE_DPS = "Damage", SUPPORT = "support",
 		SPEC_PICK = "Spec", SPECS_REFRESH = "Refresh", BALANCE = "Balance the group",
@@ -127,7 +129,7 @@ local STRINGS = {
 		BALANCE_DONE = "Group: %s.", BALANCE_MISSING = "No bot in the group can play %s.",
 		BALANCE_WAIT = "Asking the bots for their specializations...", BALANCE_RAID = "In a raid, the raid command already sets the roles: pick specializations bot by bot.",
 		SPECS_NOT_BOT = "not a bot", SPEC_ASK = "Ask the bot", TIP_ROLE = "Switch to %s.", TIP_NO_ROLE = "No specialization of this role.",
-		HELP = "SquidBots Manager: /sbl (show/hide), /sbl show, /sbl hide, /sbl scale 0.5-2, /sbl lang fr|en, /sbl channel <name>, /sbl alts, /sbl dashboard, /sbl quests, /sbl spec, /sbl keys, /sbl missions, /sbl world, /sbl dc, /sbl bot <name>, /sbl icons, /sbl raidframes on|off, /sbl questask, /sbl sheettrade on|off, /sbl roles on|off, /sbl minimap (its button), /sbl gm (GM only), /sbl reset. Key bindings: Esc > Key Bindings > SquidBots Manager.",
+		HELP = "SquidBots Manager: /sbl (show/hide), /sbl show, /sbl hide, /sbl scale 0.5-2, /sbl lang fr|en, /sbl channel <name>, /sbl alts, /sbl dashboard, /sbl quests, /sbl spec, /sbl keys, /sbl missions, /sbl world, /sbl dc, /sbl bot <name>, /sbl icons, /sbl raidframes on|off, /sbl questask, /sbl sheettrade on|off, /sbl roles on|off, /sbl acks on|off, /sbl minimap (its button), /sbl gm (GM only), /sbl reset. Key bindings: Esc > Key Bindings > SquidBots Manager.",
 		SCALE_SET = "SquidBots Manager bar size: %s (this character).", SCALE_BAD = "Bar size: a number from 0.5 to 2, for example /sbl scale 1.2",
 		LANG_SET = "SquidBots Manager language: English.", CHANNEL_SET = "SquidBots Manager asks in: %s",
 	},
@@ -243,6 +245,8 @@ local STRINGS = {
 		ROLES_ON = "Rôles automatiques activés : un bot au rôle inconnu reçoit « co ? » une fois, réponse masquée.",
 		OUTDATED = "SquidBots Manager %s est plus ancien que CoA Bots %s sur ce serveur. Nouvelle version : https://github.com/Zyth45/squidbots-addon/releases/latest",
 		ROLES_OFF = "Rôles automatiques désactivés.",
+		ACKS = "%d bots : %s", ACKS_ON = "En raid, les « Following », « Staying »... des bots tiennent en une ligne.",
+		ACKS_OFF = "En raid, le « Following », « Staying »... de chaque bot s'affiche de nouveau.",
 		SPECS = "Spécialisations", SPEC_MENU = "Spécialisation", SPEC_OPEN = "Toutes les spécialisations du groupe...",
 		MY_ROLE = "Mon rôle :", ROLE_TANK = "Tank", ROLE_HEAL = "Soigneur", ROLE_DPS = "DPS", SUPPORT = "soutien",
 		SPEC_PICK = "Spé", SPECS_REFRESH = "Actualiser", BALANCE = "Équilibrer le groupe",
@@ -254,7 +258,7 @@ local STRINGS = {
 		BALANCE_DONE = "Groupe : %s.", BALANCE_MISSING = "Aucun bot du groupe ne peut jouer %s.",
 		BALANCE_WAIT = "Demande de leurs spécialisations aux bots...", BALANCE_RAID = "En raid, la commande de raid répartit déjà les rôles : choisissez les spécialisations bot par bot.",
 		SPECS_NOT_BOT = "pas un bot", SPEC_ASK = "Demander au bot", TIP_ROLE = "Passer en %s.", TIP_NO_ROLE = "Aucune spécialisation de ce rôle.",
-		HELP = "SquidBots Manager : /sbl (afficher/cacher), /sbl show, /sbl hide, /sbl scale 0.5-2, /sbl lang fr|en, /sbl channel <nom>, /sbl alts, /sbl dashboard, /sbl quests, /sbl spec, /sbl keys, /sbl missions, /sbl world, /sbl dc, /sbl bot <name>, /sbl icons, /sbl raidframes on|off, /sbl questask, /sbl sheettrade on|off, /sbl roles on|off, /sbl minimap (son bouton), /sbl gm (MJ), /sbl reset. Raccourcis : Échap > Raccourcis > SquidBots Manager.",
+		HELP = "SquidBots Manager : /sbl (afficher/cacher), /sbl show, /sbl hide, /sbl scale 0.5-2, /sbl lang fr|en, /sbl channel <nom>, /sbl alts, /sbl dashboard, /sbl quests, /sbl spec, /sbl keys, /sbl missions, /sbl world, /sbl dc, /sbl bot <name>, /sbl icons, /sbl raidframes on|off, /sbl questask, /sbl sheettrade on|off, /sbl roles on|off, /sbl acks on|off, /sbl minimap (son bouton), /sbl gm (MJ), /sbl reset. Raccourcis : Échap > Raccourcis > SquidBots Manager.",
 		SCALE_SET = "Taille de la barre SquidBots Manager : %s (ce personnage).", SCALE_BAD = "Taille de la barre : un nombre de 0,5 à 2, par exemple /sbl scale 1.2",
 		LANG_SET = "Langue de SquidBots Manager : français.", CHANNEL_SET = "SquidBots Manager demande dans : %s",
 	},
@@ -3452,6 +3456,50 @@ for _, e in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_PA
 	ChatFrame_AddMessageEventFilter(e, HideProbe)
 end
 
+-- 3.4.1: an order said to a raid or a battleground ("follow me", "stay here") made each bot whisper its fixed
+-- acknowledgement, 24 lines for a raid of 25. With more than 5 members those exact lines from a bot of the group
+-- are hidden and counted, and one line says it after a second. A free whisper or an AI MIND+ answer is never one of
+-- them; a group of 5 or less is unchanged. /sbl acks off shows each line again.
+local acks = { GATHER = 1, pending = {}, WORDS = { Following = "following", Staying = "staying", Fleeing = "fleeing",
+	["Running away"] = "running away", Grinding = "grinding", Attacking = "attacking",
+	["Moving away from group"] = "moving away from the group" } }
+
+function acks.Applies(message, name)
+	return SquidBotsLiteDB.ackSummary ~= false and acks.WORDS[message] ~= nil and GetNumRaidMembers() > 5
+		and name ~= nil and IsCoaBot(name) and UnitOf(name) ~= nil
+end
+
+-- Counted from the event (once), hidden by the filter (it runs once per chat frame).
+function acks.OnWhisper(message, name)
+	if not acks.Applies(message, name) then return end
+	local entry = acks.pending[message]
+	if not entry then
+		entry = { count = 0, at = GetTime(), seen = {} }
+		acks.pending[message] = entry
+	end
+	if not entry.seen[name] then
+		entry.seen[name] = true
+		entry.count = entry.count + 1
+	end
+end
+
+function acks.Tick(now)
+	for message, entry in pairs(acks.pending) do
+		if now - entry.at >= acks.GATHER then
+			acks.pending[message] = nil
+			Print(string.format(L.ACKS, entry.count, SquidBotsLiteDB.lang == "fr" and message or acks.WORDS[message]))
+		end
+	end
+end
+
+ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER", function(_, _, message, name)
+	if acks.Applies(message, name) then return true end
+end)
+acks.frame = CreateFrame("Frame")
+acks.frame:RegisterEvent("CHAT_MSG_WHISPER")
+acks.frame:SetScript("OnEvent", function(_, _, message, name) acks.OnWhisper(message, name) end)
+acks.frame:SetScript("OnUpdate", function() if next(acks.pending) then acks.Tick(GetTime()) end end)
+
 local function OnWhisper(message, sender)
 	if OnSpecReply(message, sender) then return end
 	if InStatsWindow(sender) and (message:find(" XP", 1, true) or message:find("^%d+[gsc]")) then
@@ -4269,6 +4317,9 @@ SlashCmdList["SQUIDBOTSLITE"] = function(message)
 	elseif command == "roles" then
 		SquidBotsLiteDB.autoRoles = string.lower(rest) ~= "off"
 		Print(SquidBotsLiteDB.autoRoles and L.ROLES_ON or L.ROLES_OFF)
+	elseif command == "acks" then
+		SquidBotsLiteDB.ackSummary = string.lower(rest) ~= "off"
+		Print(SquidBotsLiteDB.ackSummary and L.ACKS_ON or L.ACKS_OFF)
 	elseif command == "gm" then
 		-- No entry in the menu: a player without the right would only see an error.
 		SquidBotsLiteDB.gm = not SquidBotsLiteDB.gm
