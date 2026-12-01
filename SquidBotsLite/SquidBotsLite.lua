@@ -3366,7 +3366,7 @@ local function OnStrategies(message, sender)
 	end
 end
 
--- 3.4.2: the "To [X Bot]: co ?" echo to a bot of the group is hidden whoever sent it (this addon, or the stand-alone
+-- 3.4.1: the "To [X Bot]: co ?" echo to a bot of the group is hidden whoever sent it (this addon, or the stand-alone
 -- DungeonClear addon asking roles too): forming a raid of bots showed one line per bot. The bot's answer still
 -- shows when this addon did not ask.
 local function HideProbe(_, event, message, name)
