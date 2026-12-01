@@ -1130,16 +1130,26 @@ function who.Kind(name)
 	if name:find(" Bot$") then return "random" end
 end
 
+-- 3.5: in a battleground or an arena the group's channel is BATTLEGROUND, and a member known as a bot but of unknown
+-- role is asked too: nothing is whispered there (the "co ?" probe stays off), a realm that adds the role to its
+-- answer ("IAM <kind> <master> <tank|heal|dps>") fills the role icons without a word in the chat.
+function who.Channel(raid)
+	local _, instanceType = IsInInstance()
+	if instanceType == "pvp" or instanceType == "arena" then return "BATTLEGROUND", true end
+	return raid and "RAID" or "PARTY", false
+end
+
 function who.Ask()
 	local raid = GetNumRaidMembers() > 0
 	if not raid and GetNumPartyMembers() == 0 then return end
 	local now = GetTime()
 	if now - who.asked < who.ASK_GAP then return end
+	local channel, pvp = who.Channel(raid)
 	local store, unknown = who.Store(), {}
 	local count = raid and GetNumRaidMembers() or GetNumPartyMembers()
 	for i = 1, count do
 		local name = UnitName((raid and "raid" or "party") .. i)
-		if name and name ~= UNKNOWNOBJECT and name ~= UnitName("player") and not store[name]
+		if name and name ~= UNKNOWNOBJECT and name ~= UnitName("player") and (not store[name] or (pvp and not roleByName[name]))
 			and not (who.askedName[name] and now - who.askedName[name] < who.RETRY) then
 			table.insert(unknown, name)
 		end
@@ -1147,7 +1157,7 @@ function who.Ask()
 	if #unknown == 0 then return end
 	who.asked = now
 	for _, name in ipairs(unknown) do who.askedName[name] = now end
-	SendAddonMessage("SQBA", "WHO?", raid and "RAID" or "PARTY")
+	SendAddonMessage("SQBA", "WHO?", channel)
 end
 
 function who.OnAddon(prefix, message, channel, sender)
@@ -1159,6 +1169,9 @@ function who.OnAddon(prefix, message, channel, sender)
 	if kind ~= "random" and kind ~= "alt" then return end
 	who.Store()[sender] = kind
 	knownBot[sender] = true
+	-- 3.5: a fourth field, when the realm sends it, is the bot's role.
+	local role = message:match("^IAM	%a+	[^	]*	(%a+)")
+	if (role == "tank" or role == "heal" or role == "dps") and not roleByName[sender] then roleByName[sender] = role end
 	SquidBotsLiteDB.whoRealms = SquidBotsLiteDB.whoRealms or {}
 	SquidBotsLiteDB.whoRealms[GetRealmName() or "?"] = true
 end
@@ -3320,10 +3333,67 @@ local function LooksLikeBot(name)
 	return IsCoaBot(name)
 end
 
+-- 3.5: in a battleground or an arena nothing is whispered, so a member's role (bot or player) is read without a word: a class with damage
+-- trees only says it, a WotLK class shows its talents to an inspection (the tree with most points gives the role, as
+-- in the specialization menu), one bot at a time. A CoA class waits for the realm's answer to "WHO?" (who.OnAddon).
+local pvpRole = { DPS_ONLY = { ROGUE = true, HUNTER = true, MAGE = true, WARLOCK = true },
+	GAP = 1.5, WAIT = 3, RETRY = 30, at = 0, tried = {} }
+
+function pvpRole.FromTalents(token, points)
+	local specs = WCR_SPECS[token]
+	if not specs then return end
+	local best, most = nil, 0
+	for i = 1, 3 do
+		if (points[i] or 0) > most then best, most = i, points[i] end
+	end
+	return best and specs[best][3]
+end
+
+function pvpRole.Tick(now)
+	local pending = pvpRole.pending
+	if pending and now - pending.at > pvpRole.WAIT then pvpRole.pending, pending = nil, nil end
+	local raid = GetNumRaidMembers()
+	for i = 1, raid > 0 and raid or 4 do
+		local unit = (raid > 0 and "raid" or "party") .. i
+		local name = UnitName(unit)
+		if name and name ~= UNKNOWNOBJECT and name ~= UnitName("player") and not roleByName[name] then
+			local _, token = UnitClass(unit)
+			if pvpRole.DPS_ONLY[token] then
+				roleByName[name] = "dps"
+			elseif WCR_SPECS[token] and not pvpRole.pending and now - pvpRole.at >= pvpRole.GAP
+				and not (pvpRole.tried[name] and now - pvpRole.tried[name] < pvpRole.RETRY)
+				and CanInspect(unit) and CheckInteractDistance(unit, 1) and not (InspectFrame and InspectFrame:IsShown()) then
+				pvpRole.at, pvpRole.tried[name] = now, now
+				pvpRole.pending = { name = name, unit = unit, token = token, at = now }
+				NotifyInspect(unit)
+			end
+		end
+	end
+end
+
+function pvpRole.OnTalents()
+	local pending = pvpRole.pending
+	if not pending then return end
+	pvpRole.pending = nil
+	if UnitName(pending.unit) ~= pending.name or roleByName[pending.name] then return end
+	local points = {}
+	for i = 1, 3 do
+		local _, _, spent = GetTalentTabInfo(i, true)
+		points[i] = tonumber(spent) or 0
+	end
+	roleByName[pending.name] = pvpRole.FromTalents(pending.token, points)
+end
+pvpRole.frame = CreateFrame("Frame")
+pvpRole.frame:RegisterEvent("INSPECT_TALENT_READY")
+pvpRole.frame:SetScript("OnEvent", function() pvpRole.OnTalents() end)
+
 local function ProbeRoles()
 	if SquidBotsLiteDB.autoRoles == false then return end
 	local _, instanceType = IsInInstance()
-	if instanceType == "pvp" or instanceType == "arena" then return end
+	if instanceType == "pvp" or instanceType == "arena" then
+		pvpRole.Tick(GetTime())
+		return
+	end
 	local now = GetTime()
 	-- Every subgroup of a raid (the raid frames show a "?" for a role not known).
 	local raid = GetNumRaidMembers()
