@@ -3366,8 +3366,14 @@ local function OnStrategies(message, sender)
 	end
 end
 
-local function HideProbe(_, _, message, name)
+-- 3.4.2: the "To [X Bot]: co ?" echo to a bot of the group is hidden whoever sent it (this addon, or the stand-alone
+-- DungeonClear addon asking roles too): forming a raid of bots showed one line per bot. The bot's answer still
+-- shows when this addon did not ask.
+local function HideProbe(_, event, message, name)
 	if (InProbeWindow(name) and message == "co ?") or AwaitsStrategies(name, message) or Hushed(name) then
+		return true
+	end
+	if event == "CHAT_MSG_WHISPER_INFORM" and message == "co ?" and name and IsCoaBot(name) and UnitOf(name) then
 		return true
 	end
 end
