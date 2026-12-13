@@ -1,6 +1,6 @@
 # SquidBots Manager
 
-A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.4.1**, made for CoA Bots 3.4.1.
+A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.5.0**, made for CoA Bots 3.5.0.
 
 A thin bar of buttons, the bots' roles drawn straight onto the party frames you already have, and offers arriving as small toasts. And for those who play their own alts as bots: **My alts**, **teams**, and a **bot sheet** for every one of them (gear in 3D, bags, quests, talents, favourite mount).
 
@@ -134,6 +134,9 @@ Questions, bugs, ideas: the [SquidBots Discord](https://discord.gg/DTJceaG9Ky).
 Everything it sends is a chat command mod-playerbots already understands: it never asks the server for anything a player could not type.
 
 ## Changes
+
+**3.5.0** (2026-12-13, for CoA Bots 3.5.0)
+- Version aligned with CoA Bots 3.5.0 (no functional change).
 
 **3.1.4.1** (2026-11-17, for CoA Bots 3.1.4; requested by a player)
 - My alts: **Log in my group's bots**; **Sort** by logged in first, name, last played, team or level (up to three teams on each alt); **hide** alts or every alt of a linked account (nothing deleted on the server).
