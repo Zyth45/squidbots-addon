@@ -1689,7 +1689,7 @@ ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER", function(_, _, message, name
 end)
 
 ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, message)
-	local name = message:match("^No player named '(.-)' is currently playing%.$")
+	local name = SquidBotsLite_OfflineName(message)
 	if name and A.sent[name] and GetTime() - A.sent[name] < OFFLINE_WAIT then return true end
 end)
 
@@ -1726,7 +1726,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
 			A.seen[added], A.gone[added], A.left[added] = GetTime(), nil, nil
 			A.RefreshTeam()
 		end
-		local gone = arg1:match("^No player named '(.-)' is currently playing%.$")
+		local gone = SquidBotsLite_OfflineName(arg1)
 		if gone and A.sent[gone] and GetTime() - A.sent[gone] < OFFLINE_WAIT then
 			A.gone[gone] = GetTime()
 			-- The handshake went to an alt gone meanwhile: another one soon.

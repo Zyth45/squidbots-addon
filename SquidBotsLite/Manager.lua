@@ -247,6 +247,20 @@ local function Whisper(text)
 	SquidBotsLite_QuietWhisper(text, current)
 end
 
+-- 3.5.2: a question ("Destroy ...?", "Best gear?") keeps the bot it names: another sheet opened before the Yes (a
+-- click, a trade) sent the order to that other bot. The answer goes to the bot of the question, whatever sheet shows.
+local function WhisperTo(name, text)
+	hideFrom[name] = GetTime() + QUIET + 1
+	SquidBotsLite_QuietWhisper(text, name)
+end
+local function AskFirst(which, text, data, item)
+	if not current then return end
+	if readOnly.on then Print(T("READ_ONLY_NO")) return end
+	local bot = current
+	local dialog = StaticPopup_Show(which, text)
+	if dialog then dialog.data, dialog.item, dialog.bot = data, item, bot end
+end
+
 -- ---------------------------------------------------------------------------
 -- Listings: "c", "quests all", "stats" come back as one whisper per line
 -- ---------------------------------------------------------------------------
@@ -745,7 +759,9 @@ end)
 StaticPopupDialogs.SQUIDBOTSLITE_DESTROY = {
 	text = "%s", button1 = YES, button2 = NO, timeout = 0, whileDead = 1, hideOnEscape = 1,
 	OnAccept = function(self)
-		Whisper("destroy " .. self.data)
+		if not self.bot then return end
+		WhisperTo(self.bot, "destroy " .. self.data)
+		if self.bot ~= current then return end
 		if self.item then TakeOut(bags, self.item) end
 		AfterChange()
 	end,
@@ -753,15 +769,14 @@ StaticPopupDialogs.SQUIDBOTSLITE_DESTROY = {
 -- "autogear" makes new gear on the server: a click by mistake cannot be taken back, so it is asked first.
 StaticPopupDialogs.SQUIDBOTSLITE_AUTOGEAR = {
 	text = "%s", button1 = YES, button2 = NO, timeout = 0, whileDead = 1, hideOnEscape = 1,
-	OnAccept = function()
-		Whisper("autogear")
-		AfterChange()
+	OnAccept = function(self)
+		if not self.bot then return end
+		WhisperTo(self.bot, "autogear")
+		if self.bot == current then AfterChange() end
 	end,
 }
 local function Destroy(item, link)
-	StaticPopupDialogs.SQUIDBOTSLITE_DESTROY.text = string.format(T("DESTROY_ASK"), current, item.link)
-	local dialog = StaticPopup_Show("SQUIDBOTSLITE_DESTROY")
-	if dialog then dialog.data, dialog.item = link, item end
+	AskFirst("SQUIDBOTSLITE_DESTROY", string.format(T("DESTROY_ASK"), current, item.link), link, item)
 end
 
 -- 3.1: sell or destroy an alt's grey or white items at once, from a list where each one can be unticked first.
@@ -798,11 +813,9 @@ do
 	local pump = CreateFrame("Frame")
 	pump:SetScript("OnUpdate", function()
 		if #queue == 0 or GetTime() < nextAt then return end
-		-- To the bot the list was made for, even if another sheet opened meanwhile.
-		local q, shown = table.remove(queue, 1), current
-		current = q.name
-		Whisper(q.text)
-		current = shown
+		-- To the bot the list was made for, even if another sheet (a read-only one too) opened meanwhile.
+		local q = table.remove(queue, 1)
+		WhisperTo(q.name, q.text)
 		nextAt = GetTime() + 1.1
 	end)
 	local function Batches(word, links)
@@ -1425,8 +1438,7 @@ local function BuildGear(page)
 	page.best:SetHeight(22)
 	page.best:SetPoint("TOP", 0, -296)
 	page.best:SetScript("OnClick", function()
-		StaticPopupDialogs.SQUIDBOTSLITE_AUTOGEAR.text = string.format(T("BEST_GEAR_ASK"), current or "?")
-		StaticPopup_Show("SQUIDBOTSLITE_AUTOGEAR")
+		AskFirst("SQUIDBOTSLITE_AUTOGEAR", string.format(T("BEST_GEAR_ASK"), current or "?"))
 	end)
 	page.best:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1636,7 +1648,9 @@ end
 StaticPopupDialogs.SQUIDBOTSLITE_ABANDON = {
 	text = "%s", button1 = YES, button2 = NO, timeout = 0, whileDead = 1, hideOnEscape = 1,
 	OnAccept = function(self)
-		Whisper("drop " .. self.data)
+		if not self.bot then return end
+		WhisperTo(self.bot, "drop " .. self.data)
+		if self.bot ~= current then return end
 		AfterChange()
 		local name = current
 		SquidBotsLite_UI.After(REPEAT_DELAY, function()
@@ -1671,9 +1685,7 @@ local function BuildQuests(page)
 				local title = self.quest.text:match("|h%[(.-)%]|h")
 				if title then
 					-- "drop" matches the title in the bot's log: no quest link to be refused by the client.
-					StaticPopupDialogs.SQUIDBOTSLITE_ABANDON.text = string.format(T("ABANDON_ASK"), current, title)
-					local dialog = StaticPopup_Show("SQUIDBOTSLITE_ABANDON")
-					if dialog then dialog.data = title end
+					AskFirst("SQUIDBOTSLITE_ABANDON", string.format(T("ABANDON_ASK"), current, title), title)
 				end
 			end
 		end)
@@ -1829,7 +1841,11 @@ local RenderTalents
 
 StaticPopupDialogs.SQUIDBOTSLITE_AUTOPICK = {
 	text = "%s", button1 = YES, button2 = NO, timeout = 0, whileDead = 1, hideOnEscape = 1,
-	OnAccept = function() Whisper("talents autopick"); AfterChange() end,
+	OnAccept = function(self)
+		if not self.bot then return end
+		WhisperTo(self.bot, "talents autopick")
+		if self.bot == current then AfterChange() end
+	end,
 }
 
 local function Pending(o) return pending[o.entry] or 0 end
@@ -2052,8 +2068,7 @@ local function BuildTalents(page)
 		RenderTalents(page)
 	end)
 	page.autopick = Button(140, 156, function()
-		StaticPopupDialogs.SQUIDBOTSLITE_AUTOPICK.text = string.format(T("T_AUTOPICK_ASK"), current or "?")
-		StaticPopup_Show("SQUIDBOTSLITE_AUTOPICK")
+		AskFirst("SQUIDBOTSLITE_AUTOPICK", string.format(T("T_AUTOPICK_ASK"), current or "?"))
 	end)
 	page.save = Button(130, 10, function() Save(); RenderTalents(page) end)
 	page.cancel = Button(90, 146, function() pending = {}; RenderTalents(page) end)

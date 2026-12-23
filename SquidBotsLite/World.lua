@@ -10,12 +10,15 @@ local PREFIX, WAIT, ROWS, GAP = "SQBW", 6, 8, 1.1
 local REQUESTS = { GORD = true, GLIST = true, WEV = true, ["WEV?"] = true, ALIST = true, ARCP = true, AQUOTE = true,
 	AORDER = true, AMAIL = true, ["SOUL?"] = true, GOFF = true, GACC = true, GREF = true, GCAT = true, GACT = true,
 	["GACT?"] = true, ["CAPS?"] = true }
+-- Requests that only read: asked once more when no answer came (an order is never sent twice).
+local READS = { GLIST = true, ["WEV?"] = true, ALIST = true, ARCP = true, AMAIL = true, GOFF = true, GCAT = true, ["GACT?"] = true,
+	["CAPS?"] = true }
 
 local STRINGS = {
 	en = {
 		TITLE = "SquidBots Manager - World", GUILD = "Guild", ARTISANS = "Artisans", EVENTS = "Events",
 		TIP_WORLD = "Guild orders, bot artisans and the world's events (invasions, rushes, server firsts).",
-		OFF = "Not on this realm (CoA Bots 3.0 with this feature and its .Addon option on).", WAITING = "Asking the server...",
+		OFF = "Not on this realm (CoA Bots 3.0 with this feature and its .Addon option on).", LATE = "No answer from the server. Try again.", WAITING = "Asking the server...",
 		G_ITEM = "Item: shift-click it here, or its id", G_QTY = "Qty", G_ORDER = "Order",
 		G_HINT = "Your guild's members sometimes send you gear that improves you. You can also order an item from them: they send it if they have it, craft it or buy it at the auction house.",
 		G_GIFT = "gift", G_NONE = "No order in the last 7 days.", G_NO_GIFT = "No gift in the last 30 days.",
@@ -84,7 +87,7 @@ local STRINGS = {
 	fr = {
 		TITLE = "SquidBots Manager - Monde", GUILD = "Guilde", ARTISANS = "Artisans", EVENTS = "Événements",
 		TIP_WORLD = "Commandes de guilde, bots artisans et événements du monde (invasions, ruées, server first).",
-		OFF = "Pas sur ce royaume (CoA Bots 3.0 avec cette brique et son option .Addon activées).", WAITING = "Question au serveur...",
+		OFF = "Pas sur ce royaume (CoA Bots 3.0 avec cette brique et son option .Addon activées).", LATE = "Pas de réponse du serveur. Réessayez.", WAITING = "Question au serveur...",
 		G_ITEM = "Objet : Maj-clic ici, ou son id", G_QTY = "Qté", G_ORDER = "Commander",
 		G_HINT = "Les membres de votre guilde vous envoient parfois de l'équipement qui vous améliore. Vous pouvez aussi leur commander un objet : ils vous l'envoient s'ils l'ont, le fabriquent ou l'achètent à l'hôtel des ventes.",
 		G_GIFT = "don", G_NONE = "Aucune commande ces 7 derniers jours.", G_NO_GIFT = "Aucun cadeau ces 30 derniers jours.",
@@ -283,6 +286,7 @@ function W.Reason(word) return T("R_" .. (word or "")) ~= "R_" .. (word or "") a
 -- The client knows only the items in its cache: an unknown one is asked to the server through a hidden tooltip, and
 -- the panel draws again once a second while some are on their way. The server's English name (ARCP) meanwhile.
 W.names, W.waiting = {}, {}
+W.answered = {}
 function W.ItemName(id)
 	local name, _, quality = GetItemInfo(id or 0)
 	if name then W.waiting[id] = nil return name, quality or 1 end
@@ -351,9 +355,15 @@ end
 function W.Finish()
 	local q, lines = W.busy, W.lines
 	W.lines = {}
+	if q and q.feature then W.off[q.feature], W.answered[q.feature] = nil, true end
+	-- The late answer to a request asked twice, after the second one's: its lists are already shown.
+	if not q and W.askedTwice and GetTime() - W.askedTwice < 2 * WAIT then
+		local kept = {}
+		for _, f in ipairs(lines) do if f[1] == "WE" then table.insert(kept, f) end end
+		lines = kept
+	end
 	local kinds = {}
 	for _, f in ipairs(lines) do kinds[f[1]] = true end
-	if q then W.off[q.feature] = nil end
 	if kinds.GO or kinds.GG or (q and q.request == "GLIST") then W.guild.orders, W.guild.gifts = {}, {} end
 	if kinds.WF or (q and q.request == "WEV?") then W.events.firsts = {} end
 	if q and q.request == "WEV?" then W.events.list, W.events.gm = {}, false end
@@ -517,7 +527,13 @@ function W.Tick()
 	if W.busy and GetTime() - W.busy.sentAt > WAIT then
 		local q = W.busy
 		W.busy, W.lines = nil, {}
-		if q.feature then W.off[q.feature] = true end
+		if READS[q.request:match("^[^\t]+")] and not q.again then
+			q.again, W.askedTwice = true, GetTime()
+			table.insert(W.queue, 1, q)
+		elseif q.feature then
+			-- "Not on this realm" only for what never answered here.
+			W.off[q.feature] = W.answered[q.feature] and "late" or true
+		end
 		W.Refresh()
 		W.Next()
 	end
@@ -1985,7 +2001,7 @@ function W.Refresh()
 	end
 	local feature = W.Feature()
 	local status = ""
-	if W.off[feature] then status = "|cffff6060" .. T("OFF") .. "|r"
+	if W.off[feature] then status = "|cffff6060" .. T(W.off[feature] == "late" and "LATE" or "OFF") .. "|r"
 	elseif W.error then status = "|cffff6060" .. W.error .. "|r"
 	elseif W.busy and W.busy.feature == feature then status = "|cffaaaaaa" .. T("WAITING") .. "|r"
 	elseif #rows == 0 then

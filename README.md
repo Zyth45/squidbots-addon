@@ -1,6 +1,6 @@
 # SquidBots Manager
 
-A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.5.1**, made for CoA Bots 3.5.0.
+A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.5.2**, made for CoA Bots 3.6.1.
 
 A thin bar of buttons, the bots' roles drawn straight onto the party frames you already have, and offers arriving as small toasts. And for those who play their own alts as bots: **My alts**, **teams**, and a **bot sheet** for every one of them (gear in 3D, bags, quests, talents, favourite mount).
 
@@ -134,6 +134,17 @@ Questions, bugs, ideas: the [SquidBots Discord](https://discord.gg/DTJceaG9Ky).
 Everything it sends is a chat command mod-playerbots already understands: it never asks the server for anything a player could not type.
 
 ## Changes
+
+**3.5.2** (2026-12-23, for CoA Bots 3.6.1)
+- Bot sheet: Destroy, Best gear, Abandon quest and Automatic talents go to the bot named in the question, even if another sheet opened before you clicked Yes.
+- Chat: only the answers the addon asked for are hidden; anything else a bot says right after an automatic question shows again.
+- Raids: the grouped "Following" / "Staying"... line works in every language the bots speak.
+- Raids: the Specializations panel lists every member of the raid (10 rows, then it scrolls).
+- Passive and Auto pull are remembered over a /reload, and forgotten when the group is gone.
+- A bot that joins just after another is recognised without waiting for the next group change, and a lost role answer is asked once more.
+- A bar hidden with /sbl hide hides again once the last offer is gone.
+- World panel: a request without an answer is sent once more (never an order), and "Not on this realm" is no longer said for a feature that worked before.
+- "What is this bot doing?" shows on bots only, and its command is no longer said aloud on an older realm.
 
 **3.5.1** (2026-12-23, for CoA Bots 3.5.0 and later)
 - Offers: a bot of your guild has a small tabard left of the Invite button (tooltip "A bot of your guild"), on every realm. It says what the server's tabard in the whisper says; the guild roster says it too.

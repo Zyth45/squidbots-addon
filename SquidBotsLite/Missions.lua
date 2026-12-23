@@ -1299,7 +1299,7 @@ ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER_INFORM", function(_, _, messag
 end)
 -- A poll to an alt that logged out meanwhile: "No player named 'X' is currently playing."
 ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, message)
-	local name = message:match("^No player named '(.-)' is currently playing%.$")
+	local name = SquidBotsLite_OfflineName(message)
 	if name and M.polled[name] and GetTime() - M.polled[name] < OFFLINE_WAIT then return true end
 end)
 
@@ -1324,7 +1324,7 @@ frame:SetScript("OnEvent", function(_, event, message, name)
 			if UIErrorsFrame then UIErrorsFrame:AddMessage(string.format(T("ORDER_REFUSED"), name, reason), 1, 0.4, 0.3) end
 		end
 	elseif event == "CHAT_MSG_SYSTEM" then
-		local gone = message:match("^No player named '(.-)' is currently playing%.$")
+		local gone = SquidBotsLite_OfflineName(message)
 		if gone and M.status[gone] then
 			M.status[gone] = nil
 			M.RefreshPanel()

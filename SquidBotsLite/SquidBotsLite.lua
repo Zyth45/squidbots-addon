@@ -295,7 +295,7 @@ local BAR_ORDER = { "follow", "stay", "attack", "passive", "pull", "dungeon", "s
 -- A member of unknown role is asked "co ?" this long after it shows up (a lfg recruit announces
 -- its role on its own first), and the "Strategies: ..." answer is hidden for K.PROBE_WINDOW seconds.
 -- 3.4: asked once per bot and session (no more retry every 30 s), never in a battleground or arena.
-K.PROBE_DELAY, K.PROBE_WINDOW, K.AUTO_HUSH = 3, 10, 10
+K.PROBE_DELAY, K.PROBE_WINDOW, K.PROBE_AGAIN, K.STATS_WINDOW = 3, 10, 120, 10
 local FORMATIONS = { { "near", "F_NEAR" }, { "line", "F_LINE" }, { "circle", "F_CIRCLE" }, { "shield", "F_SHIELD" },
 	{ "arrow", "F_ARROW" }, { "queue", "F_QUEUE" } }
 -- The Passive button shows the bots' current state: a charge arrow while they fight, Zzz while passive.
@@ -465,7 +465,7 @@ local BINDINGS = { { "follow", "FOLLOW" }, { "stay", "STAY" }, { "attack", "M_AT
 
 local roleByName, badges, toasts = {}, {}, {}
 local firstSeen, probedAt = {}, {}
-local state = { order = "follow", passive = false, autoPull = true }
+local state = { order = "follow", passive = false, autoPull = true, probedTwice = {} }
 local bar, buttons, overlays, toastFrames = nil, {}, {}, {}
 
 local function Print(text)
@@ -535,16 +535,13 @@ local function Whisper(name, message)
 	SquidBotsLite_QuietWhisper(message, name)
 end
 
--- 3.4: a question the addon asks a bot on its own (the role probe, the alts' stats). With the AI chat of CoA Bots 3.4
--- a bot may take it for a line of conversation and answer in plain words: whatever it whispers back within
--- K.AUTO_HUSH seconds stays out of the chat frames (the addon still reads it).
-local autoHush = {}
-local function AutoAsk(name, message)
-	autoHush[name] = GetTime() + K.AUTO_HUSH
-	Whisper(name, message)
-end
-local function Hushed(name)
-	return name and autoHush[name] and GetTime() < autoHush[name]
+-- 3.5.2: only the addon's own question (its echo) and the answer it knows are hidden. From 3.4 to 3.5.1 every line of
+-- the bot was, for 10 s: an AI answer or an error got lost. The realm never talks back to "co ?" or "stats" any more.
+-- "No player named 'X' is currently playing.", in the client's language: the name, or nil.
+do
+	local text = type(ERR_CHAT_PLAYER_NOT_FOUND_S) == "string" and ERR_CHAT_PLAYER_NOT_FOUND_S or "No player named '%s' is currently playing."
+	local pattern = "^" .. text:gsub("[%^%$%(%)%.%[%]%*%+%-%?]", "%%%0"):gsub("%%s", "(.-)", 1) .. "$"
+	function SquidBotsLite_OfflineName(message) return message and message:match(pattern) end
 end
 
 -- The role a member queued as in the Dungeon Finder (3.3.5: three booleans; later clients: one word), else nil.
@@ -995,10 +992,32 @@ local function SetPassive(on)
 	return SendGroup("co -passive", state.autoPull and "@tank nc +coa auto pull" or "@tank nc -coa auto pull")
 end
 
+-- 3.5.2: Passive and Auto pull are kept for the character: after a /reload the bar said "Active" over bots still
+-- passive. Forgotten once the player has been alone for a while (new bots start active, auto pull on).
+state.ALONE = 10
+function state.Save()
+	SquidBotsLiteCharDB.bots = (state.passive or not state.autoPull) and { passive = state.passive, noPull = not state.autoPull } or nil
+end
+function state.Restore()
+	local kept = SquidBotsLiteCharDB.bots
+	if type(kept) ~= "table" then return end
+	state.passive, state.autoPull = kept.passive == true, kept.noPull ~= true
+end
+function state.Tick(now)
+	if GetNumPartyMembers() > 0 or GetNumRaidMembers() > 0 then state.aloneAt = nil return end
+	state.aloneAt = state.aloneAt or now
+	if now - state.aloneAt >= state.ALONE and (state.passive or not state.autoPull) then
+		state.passive, state.autoPull = false, true
+		state.Save()
+		Highlight()
+	end
+end
+
 -- The Auto pull button: passive bots keep it off until they wake, then the choice applies.
 local function SetAutoPull(on)
 	if not state.passive and not SendGroup(on and "@tank nc +coa auto pull" or "@tank nc -coa auto pull") then return false end
 	state.autoPull = on
+	state.Save()
 	Highlight()
 	return true
 end
@@ -1009,6 +1028,7 @@ local function SendOrder(...)
 	if state.passive then
 		if not SetPassive(false) then return false end
 		state.passive = false
+		state.Save()
 		Highlight()
 	end
 	return SendGroup(...)
@@ -1097,7 +1117,7 @@ local WCR_CLASSES = {
 local EXCLUDED_SPECS = { Eternal = true }
 -- Orders the addon sends to one bot after a switch (the server resets its strategies), kept out of the chat.
 local REAPPLY_ORDERS = { ["co +passive"] = true, ["nc -coa auto pull"] = true, ["co -wait for attack,+avoid aoe"] = true, stay = true }
-K.SPEC_ROWS = 4
+K.SPEC_ROWS, K.SPEC_ROW_H = 10, 26   -- 3.5.2: 10 rows, the rest of a raid scrolls
 local knownBot = {}
 -- 3.0: who is a bot, asked to the server instead of read from the name (AiPlayerbot.CoaBotSurname 0 or 2 gives
 -- random bots no "Bot" surname, or a common one). The addon sends "WHO?" on the group's addon channel (SQBA, unseen
@@ -1149,12 +1169,16 @@ function who.Ask()
 	local raid = GetNumRaidMembers() > 0
 	if not raid and GetNumPartyMembers() == 0 then return end
 	local now = GetTime()
-	if now - who.asked < who.ASK_GAP then return end
+	-- 3.5.2: too soon after the last question: asked at the end of the wait, not at the group's next change.
+	if now - who.asked < who.ASK_GAP then who.again = who.asked + who.ASK_GAP return end
+	who.again = nil
 	local channel, pvp = who.Channel(raid)
 	local store, unknown = who.Store(), {}
 	local count = raid and GetNumRaidMembers() or GetNumPartyMembers()
 	for i = 1, count do
 		local name = UnitName((raid and "raid" or "party") .. i)
+		-- Not named yet by the client: looked at again.
+		if not name or name == UNKNOWNOBJECT then who.again = now + who.ASK_GAP end
 		if name and name ~= UNKNOWNOBJECT and name ~= UnitName("player") and (not store[name] or (pvp and not roleByName[name]))
 			and not (who.askedName[name] and now - who.askedName[name] < who.RETRY) then
 			table.insert(unknown, name)
@@ -1190,6 +1214,12 @@ who.frame:SetScript("OnEvent", function(_, event, ...)
 	if not SquidBotsLiteDB then return end
 	if event == "CHAT_MSG_ADDON" then who.OnAddon(...) else who.Ask() end
 end)
+function who.Tick()
+	if who.again and GetTime() >= who.again then
+		who.again = nil
+		who.Ask()
+	end
+end
 local specsByName, specAskedAt, specHideUntil, pendingRole, reapplyAt, specAskedOnce, specSilent = {}, {}, {}, {}, {}, {}, {}
 local specsFrame, specRows = nil, {}
 local balancePending
@@ -1366,10 +1396,11 @@ local function Reapply(name)
 end
 
 local function PartyNames()
-	local names = {}
-	for i = 1, 4 do
-		local name = UnitName("party" .. i)
-		if name and name ~= UNKNOWNOBJECT then table.insert(names, name) end
+	-- 3.5.2: the whole raid (party1-4 are only the player's own subgroup there).
+	local names, raid, me = {}, GetNumRaidMembers(), UnitName("player")
+	for i = 1, raid > 0 and raid or 4 do
+		local name = UnitName((raid > 0 and "raid" or "party") .. i)
+		if name and name ~= UNKNOWNOBJECT and name ~= me then table.insert(names, name) end
 	end
 	return names
 end
@@ -1602,8 +1633,10 @@ end
 local function RefreshSpecs()
 	if not specsFrame or not specsFrame:IsShown() then return end
 	local members = PartyNames()
+	FauxScrollFrame_Update(specsFrame.scroll, #members, K.SPEC_ROWS, K.SPEC_ROW_H)
+	local offset = FauxScrollFrame_GetOffset(specsFrame.scroll)
 	for i, row in ipairs(specRows) do
-		local name = members[i]
+		local name = members[offset + i]
 		row.botName = name
 		if name then
 			local info = specsByName[name]
@@ -1686,6 +1719,17 @@ local function RoleButton(parent, role, size, tipFunc, onClick)
 	return button
 end
 
+-- Asks the bots shown in the rows: four at once, the others one by one (TickSpecs), so that a raid does not send
+-- a burst of whispers.
+local function AskShownSpecs()
+	specsFrame.queue = {}
+	for i, row in ipairs(specRows) do
+		if row.botName then
+			if i <= 4 then AskSpecs(row.botName) else table.insert(specsFrame.queue, row.botName) end
+		end
+	end
+end
+
 local function BuildSpecs()
 	specsFrame = CreateFrame("Frame", "SquidBotsLiteSpecs", UIParent)
 	specsFrame:SetWidth(400)
@@ -1752,6 +1796,22 @@ local function BuildSpecs()
 		row:Hide()
 		specRows[i] = row
 	end
+	specsFrame.scroll = CreateFrame("ScrollFrame", "SquidBotsLiteSpecsScroll", specsFrame, "FauxScrollFrameTemplate")
+	specsFrame.scroll:SetPoint("TOPLEFT", 16, -66)
+	specsFrame.scroll:SetWidth(350)
+	specsFrame.scroll:SetHeight(K.SPEC_ROWS * K.SPEC_ROW_H)
+	specsFrame.scroll:SetScript("OnVerticalScroll", function(self, offset)
+		FauxScrollFrame_OnVerticalScroll(self, offset, K.SPEC_ROW_H, RefreshSpecs)
+	end)
+	-- Under the rows, as in My alts: the buttons take the clicks, the rows pass the wheel on.
+	specsFrame.scroll:SetFrameLevel(specsFrame:GetFrameLevel())
+	for _, row in ipairs(specRows) do
+		row:EnableMouseWheel(true)
+		row:SetScript("OnMouseWheel", function(_, delta)
+			local slider = _G.SquidBotsLiteSpecsScrollScrollBar
+			slider:SetValue(slider:GetValue() - delta * K.SPEC_ROW_H)
+		end)
+	end
 	specsFrame.balance = CreateFrame("Button", nil, specsFrame, "UIPanelButtonTemplate")
 	specsFrame.balance:SetWidth(150)
 	specsFrame.balance:SetHeight(22)
@@ -1770,9 +1830,7 @@ local function BuildSpecs()
 	specsFrame.refresh:SetWidth(90)
 	specsFrame.refresh:SetHeight(22)
 	specsFrame.refresh:SetPoint("LEFT", specsFrame.balance, "RIGHT", 8, 0)
-	specsFrame.refresh:SetScript("OnClick", function()
-		for _, name in ipairs(PartyNames()) do AskSpecs(name) end
-	end)
+	specsFrame.refresh:SetScript("OnClick", AskShownSpecs)
 	specsFrame.status = specsFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	specsFrame.status:SetPoint("LEFT", specsFrame.refresh, "RIGHT", 8, 0)
 	specsFrame.status:SetWidth(110)
@@ -1787,7 +1845,8 @@ end
 
 ShowSpecs = function()
 	specsFrame:Show()
-	for _, name in ipairs(PartyNames()) do AskSpecs(name) end
+	RefreshSpecs()
+	AskShownSpecs()
 	RefreshSpecs()
 end
 
@@ -1810,10 +1869,14 @@ local function TickSpecs()
 		end
 	end
 	if specsFrame and specsFrame:IsShown() then
-		for _, name in ipairs(PartyNames()) do
-			local info = specsByName[name]
-			if not info and not specAskedAt[name] and (not specAskedOnce[name] or now - specAskedOnce[name] > K.SPEC_REASK) then
-				AskSpecs(name)
+		local queued = specsFrame.queue and table.remove(specsFrame.queue, 1)
+		if queued and not specAskedAt[queued] then AskSpecs(queued) end
+		for _, row in ipairs(specRows) do
+			local name = not queued and row.botName
+			if name and not specsByName[name] and not specAskedAt[name]
+				and (not specAskedOnce[name] or now - specAskedOnce[name] > K.SPEC_REASK) then
+				-- In a raid, one bot at a time.
+				if AskSpecs(name) and GetNumRaidMembers() > 0 then break end
 			end
 		end
 	end
@@ -2094,7 +2157,7 @@ local function BuildBar()
 			if SendOrder("attack") then SetOrder("attack") end
 		end },
 		{ "passive", K.ICON_ACTIVE, "ACTIVE", "TIP_ACTIVE", function()
-			if SetPassive(not state.passive) then state.passive = not state.passive; Highlight() end
+			if SetPassive(not state.passive) then state.passive = not state.passive; state.Save(); Highlight() end
 		end },
 		{ "pull", K.ICON_PULL_ON, "PULL_ON", "TIP_PULL_ON", function()
 			if dc.enabled then Print(L.TIP_PULL_DC) return end
@@ -2539,6 +2602,11 @@ local function RefreshToasts()
 			toast:Hide()
 		end
 	end
+	-- 3.5.2: a bar hidden by the player and shown for the offers hides again with the last one.
+	if state.barForOffer and #toasts == 0 then
+		state.barForOffer = nil
+		if SquidBotsLiteCharDB.hidden then bar:Hide() end
+	end
 end
 
 -- ---------------------------------------------------------------------------
@@ -2761,7 +2829,7 @@ local function AskAltStats()
 	for _, alt in ipairs(roster) do
 		if alt.online and (not altStatsAt[alt.name] or now - altStatsAt[alt.name] > 60) then
 			altStatsAt[alt.name] = now
-			AutoAsk(alt.name, "stats")
+			Whisper(alt.name, "stats")
 		end
 		-- Its specialization too, once a session, if it is in the group (the panel of specializations asks the same).
 		local info = SquidBotsLiteDB.altInfo and SquidBotsLiteDB.altInfo[alt.name]
@@ -2772,15 +2840,16 @@ local function AskAltStats()
 	end
 end
 
-local function InStatsWindow(name)
-	return altStatsAt[name] and GetTime() - altStatsAt[name] < 5
+local function IsStatsAnswer(message, name)
+	return altStatsAt[name] and GetTime() - altStatsAt[name] < K.STATS_WINDOW
+		and (message:find("%|cffffffff XP", 1, true) or message:find("|h|cffffffff Bag", 1, true)) and true or false
 end
-ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER", function(_, _, message, name)
-	if InStatsWindow(name) and (message:find(" XP", 1, true) or message:find("^%d+[gsc]")) then return true end
-end)
-ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER_INFORM", function(_, _, message, name)
-	if InStatsWindow(name) and message == "stats" then return true end
-end)
+-- A bot answers on the channel of the last order it got within a second, so the group channels too.
+for _, e in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER" }) do
+	ChatFrame_AddMessageEventFilter(e, function(_, _, message, name)
+		if IsStatsAnswer(message, name) then return true end
+	end)
+end
 
 local function RefreshAlts()
 	if not altsFrame then return end
@@ -3450,12 +3519,14 @@ local function ProbeRoles()
 		local unit = (raid > 0 and "raid" or "party") .. i
 		local name = UnitName(unit)
 		if name and name ~= UNKNOWNOBJECT and name ~= UnitName("player") and not roleByName[name] and UnitIsConnected(unit)
-			and not probedAt[name]
+			-- 3.5.2: a second and last question 2 minutes later (an answer can get lost).
+			and (not probedAt[name] or (not state.probedTwice[name] and now - probedAt[name] > K.PROBE_AGAIN))
 			and LooksLikeBot(name) then
 			firstSeen[name] = firstSeen[name] or now
 			if now - firstSeen[name] >= K.PROBE_DELAY then
+				if probedAt[name] then state.probedTwice[name] = true end
 				probedAt[name] = now
-				AutoAsk(name, "co ?")
+				Whisper(name, "co ?")
 			end
 		end
 	end
@@ -3489,7 +3560,7 @@ end
 -- DungeonClear addon asking roles too): forming a raid of bots showed one line per bot. The bot's answer still
 -- shows when this addon did not ask.
 local function HideProbe(_, event, message, name)
-	if (InProbeWindow(name) and message == "co ?") or AwaitsStrategies(name, message) or Hushed(name) then
+	if (InProbeWindow(name) and message == "co ?") or AwaitsStrategies(name, message) then
 		return true
 	end
 	if event == "CHAT_MSG_WHISPER_INFORM" and message == "co ?" and name and IsCoaBot(name) and UnitOf(name) then
@@ -3497,7 +3568,8 @@ local function HideProbe(_, event, message, name)
 	end
 end
 -- A bot answers on the channel of the last order it got within a second, so party too.
-for _, e in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER" }) do
+for _, e in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER",
+	"CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER" }) do
 	ChatFrame_AddMessageEventFilter(e, HideProbe)
 end
 
@@ -3505,22 +3577,39 @@ end
 -- acknowledgement, 24 lines for a raid of 25. With more than 5 members those exact lines from a bot of the group
 -- are hidden and counted, and one line says it after a second. A free whisper or an AI MIND+ answer is never one of
 -- them; a group of 5 or less is unchanged. /sbl acks off shows each line again.
-local acks = { GATHER = 1, pending = {}, WORDS = { Following = "following", Staying = "staying", Fleeing = "fleeing",
-	["Running away"] = "running away", Grinding = "grinding", Attacking = "attacking",
-	["Moving away from group"] = "moving away from the group" } }
+-- 3.5.2: in every language the realm's bots speak (ai_playerbot_texts, its older texts too), without the final "." or "!".
+local acks = { GATHER = 1, pending = {}, WORDS = {}, TEXTS = {
+	following = { "Following", "Je suis", "Folge", "Folge dir", "跟随中", "正在跟随", "Te sigo", "Следую" },
+	staying = { "Staying", "Je reste ici", "Bleibe hier", "Bleibe stehen", "待命中", "留在原地", "Me quedo aqui", "Остаюсь", "Стою" },
+	fleeing = { "Fleeing", "Je m'enfui", "Fliehe", "逃跑中", "Huyendo", "Убегаю" },
+	["running away"] = { "Running away", "Je m'enfuis", "Ich laufe weg", "도망치는 중입니다", "正在逃跑", "Estoy huyendo" },
+	grinding = { "Grinding", "Grinde", "Farme", "刷怪中", "正在刷怪", "Farmeando", "Фармлю", "Гриндю" },
+	attacking = { "Attacking", "Attaque en cours", "Greife an", "攻击中", "正在攻击", "Atacando", "Атакую" },
+	["moving away from the group"] = { "Moving away from group", "Je m'éloigne du groupe", "Ich entferne mich von der Gruppe",
+		"파티에서 멀어지는 중입니다", "正在远离队伍", "正在遠離隊伍", "Me estoy alejando del grupo", "Отхожу от группы" },
+} }
+for word, texts in pairs(acks.TEXTS) do
+	for _, text in ipairs(texts) do acks.WORDS[text] = word end
+end
+
+-- The acknowledgement a line is ("following"...), or nil.
+function acks.Word(message)
+	return message and acks.WORDS[(message:gsub("’", "'"):gsub("[%s%.!]+$", ""))]
+end
 
 function acks.Applies(message, name)
-	return SquidBotsLiteDB.ackSummary ~= false and acks.WORDS[message] ~= nil and GetNumRaidMembers() > 5
+	return SquidBotsLiteDB.ackSummary ~= false and acks.Word(message) ~= nil and GetNumRaidMembers() > 5
 		and name ~= nil and IsCoaBot(name) and UnitOf(name) ~= nil
 end
 
 -- Counted from the event (once), hidden by the filter (it runs once per chat frame).
 function acks.OnWhisper(message, name)
 	if not acks.Applies(message, name) then return end
-	local entry = acks.pending[message]
+	local word = acks.Word(message)
+	local entry = acks.pending[word]
 	if not entry then
-		entry = { count = 0, at = GetTime(), seen = {} }
-		acks.pending[message] = entry
+		entry = { count = 0, at = GetTime(), seen = {}, text = message }
+		acks.pending[word] = entry
 	end
 	if not entry.seen[name] then
 		entry.seen[name] = true
@@ -3529,10 +3618,10 @@ function acks.OnWhisper(message, name)
 end
 
 function acks.Tick(now)
-	for message, entry in pairs(acks.pending) do
+	for word, entry in pairs(acks.pending) do
 		if now - entry.at >= acks.GATHER then
-			acks.pending[message] = nil
-			Print(string.format(L.ACKS, entry.count, SquidBotsLiteDB.lang == "fr" and message or acks.WORDS[message]))
+			acks.pending[word] = nil
+			Print(string.format(L.ACKS, entry.count, SquidBotsLiteDB.lang == "fr" and entry.text or word))
 		end
 	end
 end
@@ -3547,7 +3636,7 @@ acks.frame:SetScript("OnUpdate", function() if next(acks.pending) then acks.Tick
 
 local function OnWhisper(message, sender)
 	if OnSpecReply(message, sender) then return end
-	if InStatsWindow(sender) and (message:find(" XP", 1, true) or message:find("^%d+[gsc]")) then
+	if IsStatsAnswer(message, sender) then
 		SquidBotsLite_NoteStats(sender, message)
 		RefreshAlts()
 		return
@@ -3613,12 +3702,20 @@ local function OnWhisper(message, sender)
 		end
 	end
 	-- Shown for the offer, without changing the player's /sbl hide choice.
-	if not bar:IsShown() then bar:Show() end
+	if not bar:IsShown() then
+		bar:Show()
+		state.barForOffer = true
+	end
 	RefreshToasts()
 end
 
 local function OnGroupChat(message, sender)
 	if OnSpecReply(message, sender) then return end
+	if IsStatsAnswer(message, sender) then
+		SquidBotsLite_NoteStats(sender, message)
+		RefreshAlts()
+		return
+	end
 	if AwaitsStrategies(sender, message) then
 		OnStrategies(message, sender)
 		return
@@ -4236,6 +4333,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
 			SquidBotsLiteCharDB = { point = SquidBotsLiteDB.point, hidden = SquidBotsLiteDB.hidden, scale = 1 }
 		end
 		SetLanguage(SquidBotsLiteDB.lang)
+		state.Restore()
 	elseif event == "PLAYER_LOGIN" then
 		BuildBar()
 		BuildOverlays()
@@ -4259,6 +4357,8 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
 			RefreshToasts()
 			RefreshRelease()
 			ProbeRoles()
+			who.Tick()
+			state.Tick(GetTime())
 			TickAlts()
 			TickSpecs()
 			dc.Tick()

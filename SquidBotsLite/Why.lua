@@ -1,5 +1,6 @@
 -- SquidBots Manager 3.2: "What is this bot doing?" on the target frame, for debugging (module 32fd04de).
--- The button says ".squidbots why" (the realm takes the line as a command, nothing is said aloud). The realm answers with
+-- The button sends ".squidbots why" as a whisper to oneself, like the addon's other commands (3.5.2: it was said in /say,
+-- aloud on an older realm). The realm answers with
 -- system lines "[SquidBots why] ..."; they are gathered in a small window whose text can be copied (Ctrl+C) and pasted
 -- to us. Open to every account on CoA Bots 3.2 (a realm may keep it to GMs: its refusal is one of those lines); no
 -- answer at all, or the line echoed as chat, means an older realm, said in the window in plain words.
@@ -99,7 +100,7 @@ function W.Ask()
 	W.lines, W.waiting, W.deadline, W.name = {}, true, GetTime() + W.WAIT, name
 	W.Show(T("ASKING"):format(name))
 	W.watch:Show()
-	SendChatMessage(".squidbots why", "SAY")
+	SquidBotsLite_Command(".squidbots why")
 end
 
 function W.Refused(text)
@@ -117,8 +118,8 @@ function W.OnSystem(message)
 	W.Show(table.concat(W.lines, "\n"))
 end
 
--- An older realm: the command is unknown to it and said aloud; the echo is the refusal.
-function W.OnSay(message, sender)
+-- An older realm: the command is unknown to it and comes back as a whisper; the echo is the refusal.
+function W.OnBack(message, sender)
 	if W.waiting and sender == UnitName("player") and type(message) == "string" and message:find("^%.squidbots why") then
 		W.Refused(T("REFUSED_SAID"))
 	end
@@ -130,11 +131,12 @@ W.watch:SetScript("OnUpdate", function()
 	if W.waiting and GetTime() >= W.deadline then W.Refused(T("REFUSED")) end
 end)
 
--- The button: a small question mark on the target's portrait, for a player target other than yourself.
+-- The button: a small question mark on the target's portrait, for a target known as a bot (3.5.2: not on players).
 function W.Update()
 	local b = W.button
 	if not b then return end
-	if UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player") then b:Show() else b:Hide() end
+	if UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player")
+		and SquidBotsLite_IsBot and SquidBotsLite_IsBot(UnitName("target")) then b:Show() else b:Hide() end
 end
 
 function W.Build()
@@ -159,10 +161,10 @@ function W.Build()
 end
 
 local events = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_TARGET_CHANGED", "CHAT_MSG_SYSTEM", "CHAT_MSG_SAY" }) do events:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_TARGET_CHANGED", "CHAT_MSG_SYSTEM", "CHAT_MSG_WHISPER" }) do events:RegisterEvent(e) end
 events:SetScript("OnEvent", function(_, event, message, sender)
 	if event == "PLAYER_LOGIN" then W.Build()
 	elseif event == "PLAYER_TARGET_CHANGED" then W.Update()
 	elseif event == "CHAT_MSG_SYSTEM" then W.OnSystem(message)
-	else W.OnSay(message, sender) end
+	else W.OnBack(message, sender) end
 end)
