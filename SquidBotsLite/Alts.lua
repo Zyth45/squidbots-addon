@@ -1472,6 +1472,8 @@ function Handle.HELLO(name, f)
 	-- 3.1.6: 7th give to alt, 8th this bot's mute (0|1, so the realm has it), 9th trust.
 	A.hello = { from = name, catchup = f[3] == "1", silent = f[4] == "1", sheet = f[5] == "1", bags = f[6] == "1",
 		give = f[7] == "1", mute = f[8] == "0" or f[8] == "1", trust = f[9] == "1", at = GetTime() }
+	-- 10th field: stat weights on (1) or off (0) on this realm; nothing: not said.
+	if f[10] == "0" or f[10] == "1" then A.hello.weights = f[10] == "1" end
 	if f[8] == "0" or f[8] == "1" then
 		A.muted[name] = f[8] == "1"
 		-- Since 9ae695ff the realm keeps it per master, for all his bots, saved: its word wins (another PC, a /reload),

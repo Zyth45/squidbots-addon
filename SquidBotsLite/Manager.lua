@@ -1711,6 +1711,7 @@ local function BuildInfo(page)
 		{ "SUMMON", function() Whisper("summon") end },
 		{ "TRADE", function() local u = current and UnitOf(current); if u then InitiateTrade(u) end end },
 		{ "LOGOUT", function() if current then SquidBotsLite_Command(".playerbots bot remove " .. current); sheet:Hide() end end },
+		{ "WEIGHTS", function() if SquidBotsLite_Weights then SquidBotsLite_Weights.Open(current) end end },
 	}
 	for i, def in ipairs(defs) do
 		local b = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
@@ -2475,7 +2476,12 @@ local function RenderInfo(page)
 		end
 	end
 	page.text:SetText(text)
-	for _, b in ipairs(page.buttons) do b:SetText(T(b.label)) end
+	local WT = SquidBotsLite_Weights
+	for _, b in ipairs(page.buttons) do
+		if b.label ~= "WEIGHTS" then b:SetText(T(b.label))
+		elseif WT and not readOnly.on and WT.Can(current) then b:SetText(WT.T("BUTTON")) b:Show()
+		else b:Hide() end
+	end
 	RenderTrust(page)
 end
 
