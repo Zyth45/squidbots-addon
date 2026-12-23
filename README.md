@@ -37,7 +37,7 @@ Follow, Stay, Attack, Passive, Dungeon, Regroup and Release can each get a key, 
 
 ## Asking for bots
 
-The **Bots** button asks for a **tank**, a **healer**, **damage**, or all three. It types `lfg bot` in your Zone or Newcomers channel, exactly as you would. Free bots answer with an offer, shown as a toast above the bar with an **Invite** button. A bot of your guild has a small tabard left of Invite, the same tabard the server puts in its whisper.
+The **Bots** button asks for a **tank**, a **healer**, **damage**, or all three. It types `lfg bot` in your Zone or Newcomers channel, exactly as you would. Free bots answer with an offer, shown as a toast above the bar with an **Invite** button. **Complete my group** asks for the missing roles at once and adds an **Invite all** button. A bot of your guild has a small tabard left of Invite, the same tabard the server puts in its whisper.
 
 The same menu builds a **raid of 10 or 25 bots** in one click (`.playerbots coa raid`, CoA Bots 1.7 or later): tanks, healers and damage dealers, every bot with its role in the raid panel. Players can build one every 30 minutes, up to 5 raids of bots at a time on the realm; the server answers in chat.
 
@@ -136,6 +136,7 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 ## Changes
 
 **3.5.2** (2026-12-23, for CoA Bots 3.6.1)
+- **Complete my group** (Bots menu): one click asks only for the roles missing in your group of 5, then **Invite all** above the offers takes just the bots you need. A member whose role is unknown is named, and counted as damage.
 - Bot sheet: Destroy, Best gear, Abandon quest and Automatic talents go to the bot named in the question, even if another sheet opened before you clicked Yes.
 - Chat: only the answers the addon asked for are hidden; anything else a bot says right after an automatic question shows again.
 - Raids: the grouped "Following" / "Staying"... line works in every language the bots speak.

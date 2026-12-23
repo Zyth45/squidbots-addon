@@ -119,6 +119,11 @@ local STRINGS = {
 		ACKS = "%d bots: %s", ACKS_ON = "In a raid, the bots' \"Following\", \"Staying\"... come as one line.",
 		ACKS_OFF = "In a raid, each bot's \"Following\", \"Staying\"... shows again.",
 		GUILD_BOT = "A bot of your guild",
+		COMPLETE = "Complete my group", COMPLETE_ASK = "Completing the group (you: %s). Missing: %s.",
+		COMPLETE_UNKNOWN = "Role unknown, counted as damage: %s.", COMPLETE_FULL = "Your group is already full.",
+		COMPLETE_RAID = "Complete my group is for a group of 5: in a raid, use the raid lines of this menu.",
+		COMPLETE_LEAD = "Only the group's leader can invite.", COMPLETE_DONE = "The group is complete.",
+		COMPLETE_MISSING = "Missing: %s", COMPLETE_UNKNOWN_SHORT = "Role unknown: %s", INVITE_ALL = "Invite all (%d)",
 		SPECS = "Specializations", SPEC_MENU = "Specialization", SPEC_OPEN = "All the group's specializations...",
 		MY_ROLE = "My role:", ROLE_TANK = "Tank", ROLE_HEAL = "Healer", ROLE_DPS = "Damage", SUPPORT = "support",
 		SPEC_PICK = "Spec", SPECS_REFRESH = "Refresh", BALANCE = "Balance the group",
@@ -249,6 +254,11 @@ local STRINGS = {
 		ACKS = "%d bots : %s", ACKS_ON = "En raid, les « Following », « Staying »... des bots tiennent en une ligne.",
 		ACKS_OFF = "En raid, le « Following », « Staying »... de chaque bot s'affiche de nouveau.",
 		GUILD_BOT = "Un bot de votre guilde",
+		COMPLETE = "Compléter mon groupe", COMPLETE_ASK = "Groupe à compléter (vous : %s). Il manque : %s.",
+		COMPLETE_UNKNOWN = "Rôle inconnu, compté comme DPS : %s.", COMPLETE_FULL = "Votre groupe est déjà complet.",
+		COMPLETE_RAID = "Compléter mon groupe vaut pour un groupe de 5 : en raid, prenez les lignes de raid de ce menu.",
+		COMPLETE_LEAD = "Seul le chef du groupe peut inviter.", COMPLETE_DONE = "Le groupe est complet.",
+		COMPLETE_MISSING = "Il manque : %s", COMPLETE_UNKNOWN_SHORT = "Rôle inconnu : %s", INVITE_ALL = "Tout inviter (%d)",
 		SPECS = "Spécialisations", SPEC_MENU = "Spécialisation", SPEC_OPEN = "Toutes les spécialisations du groupe...",
 		MY_ROLE = "Mon rôle :", ROLE_TANK = "Tank", ROLE_HEAL = "Soigneur", ROLE_DPS = "DPS", SUPPORT = "soutien",
 		SPEC_PICK = "Spé", SPECS_REFRESH = "Actualiser", BALANCE = "Équilibrer le groupe",
@@ -936,9 +946,14 @@ function dc.OnWhisperBack(message, name)
 	end
 end
 
+-- 3.5.2: "Complete my group": one ask for the roles missing in a group of 5, then "Invite all" above the offers
+-- (its functions are below CurrentRole).
+local complete = { invited = {}, queue = {}, PENDING = 20 }
+
 local function RecruitMenu()
 	local items = {
 		{ text = L.RECRUIT, isTitle = true, notCheckable = true },
+		{ text = L.COMPLETE, notCheckable = true, func = function() complete.Start() end },
 		{ text = L.ASK_TANK, notCheckable = true, func = function() Ask("tank") end },
 		{ text = L.ASK_HEAL, notCheckable = true, func = function() Ask("heal") end },
 		{ text = L.ASK_DPS, notCheckable = true, func = function() Ask("dps") end },
@@ -1309,6 +1324,121 @@ local function CurrentRole(name)
 	local info = specsByName[name]
 	local spec = info and SpecOf(name, info.current)
 	return spec and spec.role or roleByName[name]
+end
+
+-- What a group of 5 misses: one tank, one healer, damage for the rest. The player counts in the role set in the
+-- Specializations panel. A member of unknown role takes a place as damage, and is named. A bot invited a moment
+-- ago counts already. nil and a string key when nothing can be asked.
+function complete.Plan()
+	if GetNumRaidMembers() > 0 then return nil, "COMPLETE_RAID" end
+	local me = UnitName("player")
+	if GetNumPartyMembers() > 0 and not IsGroupLeader(me) then return nil, "COMPLETE_LEAD" end
+	local have, unknown, free, now = { tank = 0, heal = 0, dps = 0 }, {}, 4, GetTime()
+	local mine = SquidBotsLiteDB.myRole or "dps"
+	have[mine] = have[mine] + 1
+	local inGroup = {}
+	for i = 1, GetNumPartyMembers() do
+		local name = UnitName("party" .. i)
+		free = free - 1
+		if name then inGroup[name] = true end
+		local role = name and (CurrentRole(name) or LfgRole("party" .. i))
+		if role then have[role] = have[role] + 1 else table.insert(unknown, name or "?") end
+	end
+	for name, invite in pairs(complete.invited) do
+		if inGroup[name] or now - invite.at > complete.PENDING then
+			complete.invited[name] = nil
+		else
+			free = free - 1
+			have[invite.role] = have[invite.role] + 1
+		end
+	end
+	local need = {}
+	free = math.max(0, free)
+	need.tank = math.min(free, have.tank > 0 and 0 or 1)
+	need.heal = math.min(free - need.tank, have.heal > 0 and 0 or 1)
+	need.dps = free - need.tank - need.heal
+	return need, nil, unknown, free
+end
+
+function complete.Words(need)
+	local parts = {}
+	for _, role in ipairs({ "tank", "heal", "dps" }) do
+		if need[role] > 0 then table.insert(parts, need[role] .. " " .. string.lower(L["ROLE_" .. string.upper(role)])) end
+	end
+	return table.concat(parts, ", ")
+end
+
+function complete.Start()
+	local need, why, unknown, free = complete.Plan()
+	if not need then Print(L[why]) return end
+	if free == 0 then Print(L.COMPLETE_FULL) return end
+	Print(string.format(L.COMPLETE_ASK, L["ROLE_" .. string.upper(SquidBotsLiteDB.myRole or "dps")], complete.Words(need)))
+	if #unknown > 0 then Print(string.format(L.COMPLETE_UNKNOWN, table.concat(unknown, ", "))) end
+	local roles = {}
+	for _, role in ipairs({ "tank", "heal", "dps" }) do
+		-- One word per role is enough in the channel (up to 3 damage offers come); a GM's command makes one bot each.
+		for _ = 1, SquidBotsLiteDB.gm and need[role] or math.min(1, need[role]) do table.insert(roles, role) end
+	end
+	if not SquidBotsLiteDB.gm then complete.untilAt = GetTime() + K.OFFER_SECONDS end
+	Ask(table.concat(roles, " "))
+end
+
+-- The offers that fill the missing roles, in the order they came.
+function complete.Pick(need)
+	local left, picked = { tank = need.tank, heal = need.heal, dps = need.dps }, {}
+	for _, offer in ipairs(toasts) do
+		if not complete.invited[offer.name] and (left[offer.role] or 0) > 0 then
+			left[offer.role] = left[offer.role] - 1
+			table.insert(picked, offer)
+		end
+	end
+	return picked
+end
+
+function complete.Invite(name)
+	for _, offer in ipairs(toasts) do
+		if offer.name == name then complete.invited[name] = { role = offer.role, at = GetTime() } end
+	end
+	InviteUnit(name)
+end
+
+function complete.InviteAll()
+	local need = complete.Plan()
+	if need then complete.queue = complete.Pick(need) end
+end
+
+-- With the offers' refresh, every 0.3 s: one invitation at a time, then the button and what is still missing.
+function complete.Tick()
+	local offer = table.remove(complete.queue, 1)
+	if offer then
+		for _, still in ipairs(toasts) do
+			if still.name == offer.name then complete.Invite(offer.name) break end
+		end
+	end
+	local button = complete.button
+	if not button then return end
+	if not complete.untilAt then button:Hide() return end
+	if GetNumPartyMembers() >= 4 and GetNumRaidMembers() == 0 then
+		-- Full: the offers left over could not be invited any more.
+		complete.untilAt, complete.queue = nil, {}
+		for i = #toasts, 1, -1 do table.remove(toasts, i) end
+		Print(L.COMPLETE_DONE)
+		button:Hide()
+		return
+	end
+	if #toasts == 0 and GetTime() > complete.untilAt then complete.untilAt = nil end
+	local need, _, unknown = complete.Plan()
+	if not need or #toasts == 0 then button:Hide() return end
+	local count = #complete.Pick(need)
+	button:SetText(string.format(L.INVITE_ALL, count))
+	if count > 0 and #complete.queue == 0 then button:Enable() else button:Disable() end
+	local words = complete.Words(need)
+	local text = words ~= "" and string.format(L.COMPLETE_MISSING, words) or ""
+	if #unknown > 0 then text = text .. "\n|cffffcc00" .. string.format(L.COMPLETE_UNKNOWN_SHORT, table.concat(unknown, ", ")) .. "|r" end
+	button.info:SetText(text)
+	button:ClearAllPoints()
+	button:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 12 + #toasts * 36)
+	button:Show()
 end
 
 -- The specializations of a role a bot can play, the ones set aside by the server left out.
@@ -2557,7 +2687,7 @@ local function BuildToasts()
 		toast.guild:Hide()
 		toast.invite:SetScript("OnClick", function(self)
 			local name = self:GetParent().offerName
-			if name then InviteUnit(name) end
+			if name then complete.Invite(name) end
 		end)
 		toast.close = CreateFrame("Button", nil, toast, "UIPanelCloseButton")
 		toast.close:SetWidth(20)
@@ -2572,6 +2702,16 @@ local function BuildToasts()
 		toast:Hide()
 		toastFrames[i] = toast
 	end
+	local all = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+	all:SetWidth(130)
+	all:SetHeight(22)
+	all:SetScript("OnClick", complete.InviteAll)
+	all.info = all:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	all.info:SetPoint("LEFT", all, "RIGHT", 8, 0)
+	all.info:SetWidth(240)
+	all.info:SetJustifyH("LEFT")
+	all:Hide()
+	complete.button = all
 end
 
 local function RefreshToasts()
@@ -2588,6 +2728,7 @@ local function RefreshToasts()
 			table.remove(toasts, i)
 		end
 	end
+	complete.Tick()
 	for i, toast in ipairs(toastFrames) do
 		local offer = toasts[i]
 		if offer then
