@@ -61,6 +61,7 @@ W.DENIED = { off = true, notyours = true, old = true }
 function W.Deny(why)
 	W.askedAt, W.saving, W.error, W.done = nil, nil, nil, nil
 	W.spec, W.custom, W.values, W.own = nil, nil, {}, {}
+	W.Drop()
 	if W.frame then W.frame:Hide() end
 	DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffSquidBots Manager|r: " .. (W.name and W.name .. " - " or "") .. T("ERR_" .. why))
 	if UIErrorsFrame then UIErrorsFrame:AddMessage(T("ERR_" .. why), 1, 0.4, 0.3) end
@@ -156,11 +157,22 @@ function W.Commit(row)
 	W.Ask(row.key .. " " .. W.Number(value))
 end
 
+-- A number typed and not sent is dropped, or leaving its box would send it after the reset: one row, or all of them.
+function W.Drop(only)
+	for _, row in ipairs(W.rows) do
+		if row.editing and (only == nil or only == row) then
+			row.box:SetText(row.was or "")
+			row.box:ClearFocus()
+			row.editing = nil
+		end
+	end
+end
+
 StaticPopupDialogs.SQUIDBOTSLITE_WEIGHTS_RESET = {
 	text = "%s", button1 = YES, button2 = NO, timeout = 0, whileDead = 1, hideOnEscape = 1,
 	-- The alt named in the question, whichever the window shows by then.
 	OnAccept = function(self)
-		if self.bot == W.name then W.Ask("reset") elseif self.bot then SquidBotsLite_Alts.Send(self.bot, "weights reset") end
+		if self.bot == W.name then W.Drop() W.Ask("reset") elseif self.bot then SquidBotsLite_Alts.Send(self.bot, "weights reset") end
 	end,
 }
 
@@ -224,7 +236,7 @@ function W.Build()
 		row.back:SetWidth(20)
 		row.back:SetHeight(20)
 		row.back:SetPoint("LEFT", row.box, "RIGHT", 2, 0)
-		row.back:SetScript("OnClick", function() if row.key then W.Ask(row.key .. " reset") end end)
+		row.back:SetScript("OnClick", function() if row.key then W.Drop(row) W.Ask(row.key .. " reset") end end)
 		row.back:SetScript("OnEnter", function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetText(T("RESET_ONE"))
@@ -293,6 +305,10 @@ end
 function W.Open(name)
 	name = strtrim(name or "")
 	if name == "" then name = UnitName("target") end
+	-- "/sbl weights aria": the alt whose name it is, whatever the case.
+	for alt in pairs(name and SquidBotsLiteDB and SquidBotsLiteDB.alts or {}) do
+		if alt:lower() == name:lower() then name = alt break end
+	end
 	if not W.Can(name) then
 		DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffSquidBots Manager|r: "
 			.. T(name and SquidBotsLite_Alts and SquidBotsLite_Alts.IsAlt and SquidBotsLite_Alts.IsAlt(name) and "ERR_off" or "NOT_ALT"))

@@ -352,14 +352,28 @@ function W.OnAddon(prefix, message, channel, sender)
 	end
 end
 
+-- A gift offer (GF) not listed yet; a craft order (AM) not listed yet, or in another state.
+function W.IsNews(f)
+	if f[1] == "GF" then
+		for _, o in ipairs(W.guild.offers) do if o.id == f[2] then return false end end
+		return true
+	elseif f[1] == "AM" then
+		local state = f[8] == "pending" and "awaiting" or f[8]
+		for _, m in ipairs(W.art.mails) do if m.id == f[2] then return m.state ~= state end end
+		return true
+	end
+	return false
+end
+
 function W.Finish()
 	local q, lines = W.busy, W.lines
 	W.lines = {}
 	if q and q.feature then W.off[q.feature], W.answered[q.feature] = nil, true end
-	-- The late answer to a request asked twice, after the second one's: its lists are already shown.
+	-- The late answer to a request asked twice, after the second one's: its lists are already shown. What the realm
+	-- pushes by itself still counts: an event, a gift offer or a craft order that is new or changed.
 	if not q and W.askedTwice and GetTime() - W.askedTwice < 2 * WAIT then
 		local kept = {}
-		for _, f in ipairs(lines) do if f[1] == "WE" then table.insert(kept, f) end end
+		for _, f in ipairs(lines) do if f[1] == "WE" or W.IsNews(f) then table.insert(kept, f) end end
 		lines = kept
 	end
 	local kinds = {}
