@@ -2,7 +2,7 @@
 -- The alt judges gear with the weights of its specialization; the player of the account can set each of them.
 -- Addon channel SQBA, whispered to the alt: "weights ?", "weights int 1.4", "weights int reset", "weights reset".
 -- Answers: WEIGHTKEYS <min> <max> <key,...>, then WEIGHTS <spec> <default|custom> <key=value,...>; a "*" after a value
--- marks one the player set (older realms do not mark them); a key left out weighs next to nothing. A long line comes in
+-- marks one the player set; a key left out weighs next to nothing. A long line comes in
 -- parts, "1/2" as its last field. A refusal: WEIGHTSERR <off|notyours|stat|value>.
 
 local W = { ROWS = 14, WAIT = 5, rows = {}, keys = {}, values = {}, own = {}, min = -10, max = 20 }
@@ -116,6 +116,8 @@ end
 function W.OnError(name, f)
 	if name ~= W.name then return end
 	W.askedAt, W.saving, W.error = nil, nil, f[2] or "?"
+	-- Not this character, or not on this realm: no list to set, only the reason.
+	if W.error == "off" or W.error == "notyours" then W.spec, W.custom, W.values, W.own = nil, nil, {}, {} end
 	W.Refresh()
 end
 
@@ -245,8 +247,9 @@ function W.Refresh()
 	local f = W.frame
 	if not f or not f:IsShown() then return end
 	f.title:SetText("SquidBots Manager - " .. T("TITLE") .. " : " .. (W.name or "?"))
-	f.hint:SetText(T("HINT"))
-	f.keeps:SetText(T("KEEPS"))
+	local denied = W.error == "off" or W.error == "notyours"
+	f.hint:SetText(denied and "" or T("HINT"))
+	f.keeps:SetText(denied and "" or T("KEEPS"))
 	f.reset:SetText(T("RESET"))
 	f.refresh:SetText(T("REFRESH"))
 	local known = W.spec ~= nil
