@@ -247,7 +247,7 @@ local function Whisper(text)
 	SquidBotsLite_QuietWhisper(text, current)
 end
 
--- 3.5.2: a question ("Destroy ...?", "Best gear?") keeps the bot it names: another sheet opened before the Yes (a
+-- 3.7: a question ("Destroy ...?", "Best gear?") keeps the bot it names: another sheet opened before the Yes (a
 -- click, a trade) sent the order to that other bot. The answer goes to the bot of the question, whatever sheet shows.
 local function WhisperTo(name, text)
 	hideFrom[name] = GetTime() + QUIET + 1

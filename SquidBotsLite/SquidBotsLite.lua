@@ -545,7 +545,7 @@ local function Whisper(name, message)
 	SquidBotsLite_QuietWhisper(message, name)
 end
 
--- 3.5.2: only the addon's own question (its echo) and the answer it knows are hidden. From 3.4 to 3.5.1 every line of
+-- 3.7: only the addon's own question (its echo) and the answer it knows are hidden. From 3.4 to 3.5.1 every line of
 -- the bot was, for 10 s: an AI answer or an error got lost. The realm never talks back to "co ?" or "stats" any more.
 -- "No player named 'X' is currently playing.", in the client's language: the name, or nil.
 do
@@ -946,7 +946,7 @@ function dc.OnWhisperBack(message, name)
 	end
 end
 
--- 3.5.2: "Complete my group": one ask for the roles missing in a group of 5, then "Invite all" above the offers
+-- 3.7: "Complete my group": one ask for the roles missing in a group of 5, then "Invite all" above the offers
 -- (its functions are below CurrentRole).
 local complete = { invited = {}, queue = {}, PENDING = 20 }
 
@@ -1007,7 +1007,7 @@ local function SetPassive(on)
 	return SendGroup("co -passive", state.autoPull and "@tank nc +coa auto pull" or "@tank nc -coa auto pull")
 end
 
--- 3.5.2: Passive and Auto pull are kept for the character: after a /reload the bar said "Active" over bots still
+-- 3.7: Passive and Auto pull are kept for the character: after a /reload the bar said "Active" over bots still
 -- passive. Forgotten once the player has been alone for a while (new bots start active, auto pull on).
 state.ALONE = 10
 function state.Save()
@@ -1132,7 +1132,7 @@ local WCR_CLASSES = {
 local EXCLUDED_SPECS = { Eternal = true }
 -- Orders the addon sends to one bot after a switch (the server resets its strategies), kept out of the chat.
 local REAPPLY_ORDERS = { ["co +passive"] = true, ["nc -coa auto pull"] = true, ["co -wait for attack,+avoid aoe"] = true, stay = true }
-K.SPEC_ROWS, K.SPEC_ROW_H = 10, 26   -- 3.5.2: 10 rows, the rest of a raid scrolls
+K.SPEC_ROWS, K.SPEC_ROW_H = 10, 26   -- 3.7: 10 rows, the rest of a raid scrolls
 local knownBot = {}
 -- 3.0: who is a bot, asked to the server instead of read from the name (AiPlayerbot.CoaBotSurname 0 or 2 gives
 -- random bots no "Bot" surname, or a common one). The addon sends "WHO?" on the group's addon channel (SQBA, unseen
@@ -1184,7 +1184,7 @@ function who.Ask()
 	local raid = GetNumRaidMembers() > 0
 	if not raid and GetNumPartyMembers() == 0 then return end
 	local now = GetTime()
-	-- 3.5.2: too soon after the last question: asked at the end of the wait, not at the group's next change.
+	-- 3.7: too soon after the last question: asked at the end of the wait, not at the group's next change.
 	if now - who.asked < who.ASK_GAP then who.again = who.asked + who.ASK_GAP return end
 	who.again = nil
 	local channel, pvp = who.Channel(raid)
@@ -1526,7 +1526,7 @@ local function Reapply(name)
 end
 
 local function PartyNames()
-	-- 3.5.2: the whole raid (party1-4 are only the player's own subgroup there).
+	-- 3.7: the whole raid (party1-4 are only the player's own subgroup there).
 	local names, raid, me = {}, GetNumRaidMembers(), UnitName("player")
 	for i = 1, raid > 0 and raid or 4 do
 		local name = UnitName((raid > 0 and "raid" or "party") .. i)
@@ -2743,7 +2743,7 @@ local function RefreshToasts()
 			toast:Hide()
 		end
 	end
-	-- 3.5.2: a bar hidden by the player and shown for the offers hides again with the last one.
+	-- 3.7: a bar hidden by the player and shown for the offers hides again with the last one.
 	if state.barForOffer and #toasts == 0 then
 		state.barForOffer = nil
 		if SquidBotsLiteCharDB.hidden then bar:Hide() end
@@ -3660,7 +3660,7 @@ local function ProbeRoles()
 		local unit = (raid > 0 and "raid" or "party") .. i
 		local name = UnitName(unit)
 		if name and name ~= UNKNOWNOBJECT and name ~= UnitName("player") and not roleByName[name] and UnitIsConnected(unit)
-			-- 3.5.2: a second and last question 2 minutes later (an answer can get lost).
+			-- 3.7: a second and last question 2 minutes later (an answer can get lost).
 			and (not probedAt[name] or (not state.probedTwice[name] and now - probedAt[name] > K.PROBE_AGAIN))
 			and LooksLikeBot(name) then
 			firstSeen[name] = firstSeen[name] or now
@@ -3718,7 +3718,7 @@ end
 -- acknowledgement, 24 lines for a raid of 25. With more than 5 members those exact lines from a bot of the group
 -- are hidden and counted, and one line says it after a second. A free whisper or an AI MIND+ answer is never one of
 -- them; a group of 5 or less is unchanged. /sbl acks off shows each line again.
--- 3.5.2: in every language the realm's bots speak (ai_playerbot_texts, its older texts too), without the final "." or "!".
+-- 3.7: in every language the realm's bots speak (ai_playerbot_texts, its older texts too), without the final "." or "!".
 local acks = { GATHER = 1, pending = {}, WORDS = {}, TEXTS = {
 	following = { "Following", "Je suis", "Folge", "Folge dir", "跟随中", "正在跟随", "Te sigo", "Следую" },
 	staying = { "Staying", "Je reste ici", "Bleibe hier", "Bleibe stehen", "待命中", "留在原地", "Me quedo aqui", "Остаюсь", "Стою" },

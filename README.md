@@ -1,6 +1,6 @@
 # SquidBots Manager
 
-A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.5.2**, made for CoA Bots 3.6.1.
+A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.7.0**, made for CoA Bots 3.7.
 
 A thin bar of buttons, the bots' roles drawn straight onto the party frames you already have, and offers arriving as small toasts. And for those who play their own alts as bots: **My alts**, **teams**, and a **bot sheet** for every one of them (gear in 3D, bags, quests, talents, favourite mount).
 
@@ -135,7 +135,8 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 
 ## Changes
 
-**3.5.2** (2026-12-23, for CoA Bots 3.6.1)
+**3.7.0** (for CoA Bots 3.7)
+- **Stat weights** (bot sheet, Info tab, or `/sbl weights <name>`): see how much your alt values each stat for its specialization, set any of them, give one or all back. Your own alts only; the alt keeps what it wears until its next loot, or Best gear. Needs CoA Bots 3.7.
 - **Complete my group** (Bots menu): one click asks only for the roles missing in your group of 5, then **Invite all** above the offers takes just the bots you need. A member whose role is unknown is named, and counted as damage.
 - Bot sheet: Destroy, Best gear, Abandon quest and Automatic talents go to the bot named in the question, even if another sheet opened before you clicked Yes.
 - Chat: only the answers the addon asked for are hidden; anything else a bot says right after an automatic question shows again.

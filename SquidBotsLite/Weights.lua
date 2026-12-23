@@ -16,7 +16,7 @@ local STRINGS = {
 		HINT = "The higher the number, the more the alt wants the stat. Type a number, then Enter. For this specialization only. In gold: set by you. A dash: next to nothing.",
 		KEEPS = "The alt keeps what it wears until its next loot, or \"Best gear\".",
 		WAITING = "Asking %s...", NO_ANSWER = "No answer: the alt is offline, or this realm does not have stat weights yet.",
-		ERR_off = "Stat weights are turned off on this realm.", ERR_notyours = "Only the player of this character can set its weights.",
+		ERR_off = "Stat weights are turned off on this realm.", ERR_old = "This realm does not have stat weights yet (CoA Bots 3.7 needed).", ERR_notyours = "Only the player of this character can set its weights.",
 		ERR_stat = "This realm does not know that stat.", ERR_value = "Give a number from %s to %s.",
 		NOT_ALT = "Stat weights are for your own alts.", SAVED = "Saved.",
 		K_agi = "Agility", K_str = "Strength", K_int = "Intellect", K_spi = "Spirit", K_sta = "Stamina", K_hit = "Hit",
@@ -33,7 +33,7 @@ local STRINGS = {
 		HINT = "Plus le nombre est haut, plus l'alt veut cette stat. Tapez un nombre, puis Entrée. Pour cette spécialisation seulement. En doré : réglé par vous. Un tiret : presque rien.",
 		KEEPS = "L'alt garde ce qu'il porte jusqu'à son prochain butin, ou « Meilleur équipement ».",
 		WAITING = "Question à %s...", NO_ANSWER = "Pas de réponse : l'alt est hors ligne, ou ce royaume n'a pas encore les poids de stats.",
-		ERR_off = "Les poids de stats sont désactivés sur ce royaume.", ERR_notyours = "Seul le joueur de ce personnage peut régler ses poids.",
+		ERR_off = "Les poids de stats sont désactivés sur ce royaume.", ERR_old = "Ce royaume n'a pas encore les poids de stats (il faut CoA Bots 3.7).", ERR_notyours = "Seul le joueur de ce personnage peut régler ses poids.",
 		ERR_stat = "Ce royaume ne connaît pas cette stat.", ERR_value = "Donnez un nombre de %s à %s.",
 		NOT_ALT = "Les poids de stats se règlent sur vos propres alts.", SAVED = "Enregistré.",
 		K_agi = "Agilité", K_str = "Force", K_int = "Intelligence", K_spi = "Esprit", K_sta = "Endurance", K_hit = "Toucher",
@@ -56,6 +56,22 @@ function W.Can(name)
 	return name and A and A.Send and A.IsAlt and A.IsAlt(name) and not (A.hello and A.hello.weights == false) and true or false
 end
 
+-- No window without a list: the reason in the chat and at the top of the screen.
+W.DENIED = { off = true, notyours = true, old = true }
+function W.Deny(why)
+	W.askedAt, W.saving, W.error, W.done = nil, nil, nil, nil
+	W.spec, W.custom, W.values, W.own = nil, nil, {}, {}
+	if W.frame then W.frame:Hide() end
+	DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffSquidBots Manager|r: " .. (W.name and W.name .. " - " or "") .. T("ERR_" .. why))
+	if UIErrorsFrame then UIErrorsFrame:AddMessage(T("ERR_" .. why), 1, 0.4, 0.3) end
+end
+
+-- A realm before 3.7 says HELLO without the 10th field: known before asking.
+function W.OldRealm()
+	local A = SquidBotsLite_Alts
+	return A and A.hello ~= nil and A.hello.weights == nil
+end
+
 -- At most two decimals: 1.4, -0.5, 2.
 function W.Number(value)
 	local text = string.format("%.2f", value):gsub("0+$", ""):gsub("%.$", "")
@@ -76,6 +92,7 @@ function W.Ask(command)
 	A.Handle.WEIGHTKEYS, A.Handle.WEIGHTS, A.Handle.WEIGHTSERR = W.OnKeys, W.OnWeights, W.OnError
 	W.saving = command ~= "?"
 	W.askedAt, W.error, W.done = GetTime(), nil, nil
+	W.usageUntil = GetTime() + W.WAIT
 	A.Send(W.name, "weights " .. command)
 	W.Refresh()
 end
@@ -115,9 +132,8 @@ end
 
 function W.OnError(name, f)
 	if name ~= W.name then return end
+	if W.DENIED[f[2] or ""] then W.Deny(f[2]) return end
 	W.askedAt, W.saving, W.error = nil, nil, f[2] or "?"
-	-- Not this character, or not on this realm: no list to set, only the reason.
-	if W.error == "off" or W.error == "notyours" then W.spec, W.custom, W.values, W.own = nil, nil, {}, {} end
 	W.Refresh()
 end
 
@@ -247,9 +263,8 @@ function W.Refresh()
 	local f = W.frame
 	if not f or not f:IsShown() then return end
 	f.title:SetText("SquidBots Manager - " .. T("TITLE") .. " : " .. (W.name or "?"))
-	local denied = W.error == "off" or W.error == "notyours"
-	f.hint:SetText(denied and "" or T("HINT"))
-	f.keeps:SetText(denied and "" or T("KEEPS"))
+	f.hint:SetText(T("HINT"))
+	f.keeps:SetText(T("KEEPS"))
 	f.reset:SetText(T("RESET"))
 	f.refresh:SetText(T("REFRESH"))
 	local known = W.spec ~= nil
@@ -283,6 +298,7 @@ function W.Open(name)
 			.. T(name and SquidBotsLite_Alts and SquidBotsLite_Alts.IsAlt and SquidBotsLite_Alts.IsAlt(name) and "ERR_off" or "NOT_ALT"))
 		return
 	end
+	if W.OldRealm() then W.name = name W.Deny("old") return end
 	if not W.frame then W.Build() end
 	-- A number still being typed goes to the alt it was typed for.
 	for _, row in ipairs(W.rows) do row.box:ClearFocus() end
@@ -293,3 +309,17 @@ function W.Open(name)
 	W.frame:Raise()
 	W.Ask("?")
 end
+
+-- A realm before 3.7 whose HELLO has not come yet takes "weights ?" for an unknown "alt" command: the alt whispers how
+-- "alt" is used. That line is our answer, kept out of the chat.
+function W.IsUsage(message, name)
+	return name == W.name and W.usageUntil ~= nil and GetTime() < W.usageUntil and message ~= nil and message:find("^Usage: alt ") ~= nil
+end
+ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER", function(_, _, message, name)
+	if W.IsUsage(message, name) then return true end
+end)
+local events = CreateFrame("Frame")
+events:RegisterEvent("CHAT_MSG_WHISPER")
+events:SetScript("OnEvent", function(_, _, message, name)
+	if W.askedAt and W.IsUsage(message, name) then W.Deny("old") end
+end)

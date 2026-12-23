@@ -1,5 +1,5 @@
 -- SquidBots Manager 3.2: "What is this bot doing?" on the target frame, for debugging (module 32fd04de).
--- The button sends ".squidbots why" as a whisper to oneself, like the addon's other commands (3.5.2: it was said in /say,
+-- The button sends ".squidbots why" as a whisper to oneself, like the addon's other commands (3.7: it was said in /say,
 -- aloud on an older realm). The realm answers with
 -- system lines "[SquidBots why] ..."; they are gathered in a small window whose text can be copied (Ctrl+C) and pasted
 -- to us. Open to every account on CoA Bots 3.2 (a realm may keep it to GMs: its refusal is one of those lines); no
@@ -131,7 +131,7 @@ W.watch:SetScript("OnUpdate", function()
 	if W.waiting and GetTime() >= W.deadline then W.Refused(T("REFUSED")) end
 end)
 
--- The button: a small question mark on the target's portrait, for a target known as a bot (3.5.2: not on players).
+-- The button: a small question mark on the target's portrait, for a target known as a bot (3.7: not on players).
 function W.Update()
 	local b = W.button
 	if not b then return end
