@@ -1,6 +1,6 @@
 # SquidBots Manager
 
-A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.5.0**, made for CoA Bots 3.5.0.
+A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.5.1**, made for CoA Bots 3.5.0.
 
 A thin bar of buttons, the bots' roles drawn straight onto the party frames you already have, and offers arriving as small toasts. And for those who play their own alts as bots: **My alts**, **teams**, and a **bot sheet** for every one of them (gear in 3D, bags, quests, talents, favourite mount).
 
@@ -37,7 +37,7 @@ Follow, Stay, Attack, Passive, Dungeon, Regroup and Release can each get a key, 
 
 ## Asking for bots
 
-The **Bots** button asks for a **tank**, a **healer**, **damage**, or all three. It types `lfg bot` in your Zone or Newcomers channel, exactly as you would. Free bots answer with an offer, shown as a toast above the bar with an **Invite** button.
+The **Bots** button asks for a **tank**, a **healer**, **damage**, or all three. It types `lfg bot` in your Zone or Newcomers channel, exactly as you would. Free bots answer with an offer, shown as a toast above the bar with an **Invite** button. A bot of your guild has a small tabard left of Invite, the same tabard the server puts in its whisper.
 
 The same menu builds a **raid of 10 or 25 bots** in one click (`.playerbots coa raid`, CoA Bots 1.7 or later): tanks, healers and damage dealers, every bot with its role in the raid panel. Players can build one every 30 minutes, up to 5 raids of bots at a time on the realm; the server answers in chat.
 
@@ -134,6 +134,9 @@ Questions, bugs, ideas: the [SquidBots Discord](https://discord.gg/DTJceaG9Ky).
 Everything it sends is a chat command mod-playerbots already understands: it never asks the server for anything a player could not type.
 
 ## Changes
+
+**3.5.1** (2026-12-23, for CoA Bots 3.5.0 and later)
+- Offers: a bot of your guild has a small tabard left of the Invite button (tooltip "A bot of your guild"), on every realm. It says what the server's tabard in the whisper says; the guild roster says it too.
 
 **3.5.0** (2026-12-13, for CoA Bots 3.5.0)
 - Version aligned with CoA Bots 3.5.0 (no functional change).
