@@ -249,14 +249,12 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 - **Learn from my target (trainer)**: the whole group, or one bot, learns all a class or profession trainer teaches it (`trainer learn`).
 - **Gathering**: skill-ups only (CoA Bots 2.2 default) or everything, for the whole group (Bots > Gathering) or one bot (`nc +gather all` / `nc -gather all`).
 - Characters of linked accounts stay in My alts once logged in from here.
-- Thanks to Maky for the ideas.
 
 **2.1**
 - **Alts** button on the bar; My alts shows each alt's level, class, specialization and XP, logged-in alts first, and scrolls for a raid of alts.
 - **Teams** of alts (log a saved group in or out at once) and linked **Accounts**.
 - **Bot sheet**: gear with the bot in 3D and its item level, bags and bank (give, equip, use, sell, drag and drop), quests (abandon), talents (see them, and choose your alts' talents rank by rank, prerequisites followed), favourite mount, stats.
 - Menus close a second after the mouse leaves them.
-- Thanks to Maky for the ideas.
 
 **2.0**
 - Same number as CoA Bots 2.0: a 1.9.x addon on a 2.0 server says a new version is out.

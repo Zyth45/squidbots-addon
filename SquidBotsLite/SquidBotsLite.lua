@@ -777,7 +777,7 @@ local menuFrame = CreateFrame("Frame", "SquidBotsLiteMenu", UIParent, "UIDropDow
 -- The game closes a menu only on a click in the world, not over an addon window, and its own hide delay does
 -- not apply to these menus: a menu of the addon closes a second after the mouse left it, or on a click on our panels.
 -- A menu opens at the cursor, the mouse on its very edge (or beside it, when the game flips it near the screen
--- bottom): it was closed a second later while the player had not moved yet (Maky, 2.9.1). The mouse now has to
+-- bottom): it was closed a second later while the player had not moved yet (2.9.1). The mouse now has to
 -- enter it once (with a few pixels to spare) before leaving counts, and an untouched menu stays FIRST seconds.
 local menuWatch = CreateFrame("Frame")
 menuWatch.FIRST, menuWatch.MARGIN = 6, 6
@@ -2284,7 +2284,7 @@ local function DeadMembers()
 		local unit = (raid > 0 and "raid" or "party") .. i
 		if UnitExists(unit) and UnitIsDead(unit) and not UnitIsGhost(unit) then
 			-- The name only: UnitName also returns the realm, "" for a member out of range or on a flight
-			-- path, and table.insert took it for a position (jealous-sound/azerothcore-wotlk-coa#5441).
+			-- path, and table.insert took it for a position (#5441).
 			local name = UnitName(unit)
 			if name and name ~= UnitName("player") and IsCoaBot(name) then table.insert(dead, name) end
 		end
@@ -2944,7 +2944,7 @@ function SquidBotsLite_OnlineAlts()
 	return list
 end
 
--- "Bot roster: +Aria Dawn , -Brom Warrior": + logged in as a bot, - offline. The server names the class only
+-- "Bot roster: +First Alt , -Secondalt Warrior": + logged in as a bot, - offline. The server names the class only
 -- for the WotLK classes (blank for a CoA class), and a CoA name may hold a space. The random bots of the
 -- group come last with a +, so a + counts only for a name once seen offline (an alt) or out of the group.
 local function ParseRoster(text)
@@ -3001,9 +3001,9 @@ local function ParseRoster(text)
 			if not SquidBotsLiteDB.alts[list[i].name] and signs[list[i].name] ~= "-" and inParty[list[i].name] then table.remove(list, i) end
 		end
 	end
-	-- 2.9.5: every roster (3.0: a random bot as the server says, else its " Bot" surname). "Enminthi Bot" was taken for an alt by older
+	-- 2.9.5: every roster (3.0: a random bot as the server says, else its " Bot" surname). "Example Bot" was taken for an alt by older
 	-- versions (a team's "add: X - ok", kept as a linked account's). The roster wins: a name it gives as this
-	-- account's ("-", or "+" out of the group) stays an alt whatever its shape ("Dez Alt", "Squid Herbs"). A " Bot"
+	-- account's ("-", or "+" out of the group) stays an alt whatever its shape ("First Alt", "Second Alt"). A " Bot"
 	-- name it does not give so is a random bot; any other name it does not list and not linked is gone.
 	local function OwnInRoster(name)
 		return signs[name] == "-" or (signs[name] == "+" and not inParty[name])
@@ -4701,7 +4701,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
 		dc.OnSystem(arg1)
 		lfgc.OnSystem(arg1)
 		if OnSystem(arg1) then return end
-		-- "Kegarink Bot joins as tank": a bot name can hold a space since CoA Bots 1.5 (CoaBotSurname).
+		-- "Example Bot joins as tank": a bot name can hold a space since CoA Bots 1.5 (CoaBotSurname).
 		local name, role = arg1:match("^(.-) joins as (%a+)")
 		if name and ROLE_COORDS[role] then
 			roleByName[name] = role
