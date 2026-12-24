@@ -33,6 +33,7 @@ local STRINGS = {
 		TIP_PROFILES = "Right click: profiles (farm, strict follow, dungeon).",
 		PROFILES = "Profiles", P_FARM = "Farm (hunt, loot, eat)", P_STRICT = "Strict follow",
 		P_DUNGEON = "Dungeon mode", P_LEAVE_DUNGEON = "Leave dungeon mode",
+		ASK_SOON = "One ask at a time: press again in 2 seconds.",
 		TIP1 = "First, the bots", TIP1_T = "Click here to ask for a tank, a healer or damage, or for all your group misses.",
 		TIP2 = "Then, their offers", TIP2_T = "Bots who want to come show up above this bar. Click Invite to take one.",
 		TIP3 = "Last, the orders", TIP3_T = "Follow, stay, attack... Point at a button to know what it does. Type /sbl to hide or show the bar.",
@@ -172,6 +173,7 @@ local STRINGS = {
 		TIP_PROFILES = "Clic droit : les profils (farm, suivi strict, donjon).",
 		PROFILES = "Profils", P_FARM = "Farm (chasse, butin, repas)", P_STRICT = "Suivi strict",
 		P_DUNGEON = "Mode donjon", P_LEAVE_DUNGEON = "Quitter le mode donjon",
+		ASK_SOON = "Une demande à la fois : appuyez de nouveau dans 2 secondes.",
 		TIP1 = "D'abord, les bots", TIP1_T = "Cliquez ici pour demander un tank, un soigneur ou des DPS, ou tout ce qui manque à votre groupe.",
 		TIP2 = "Ensuite, leurs offres", TIP2_T = "Les bots qui veulent venir s'affichent au-dessus de la barre. Cliquez sur Inviter pour en prendre un.",
 		TIP3 = "Enfin, les ordres", TIP3_T = "Suivre, rester, attaquer... Passez la souris sur un bouton pour savoir ce qu'il fait. Tapez /sbl pour cacher ou montrer la barre.",
@@ -664,13 +666,15 @@ local function Ask(roles)
 	SendLfg("lfg bot " .. roles, function() AskWait(roles) end)
 end
 
--- Key bindings (none set by default): the "Bots" menu's asks. A key hit again within 2 s is the same ask: the channel
--- is public.
+-- Key bindings (none set by default): the "Bots" menu's asks. One ask every 2 s for the three keys together: the
+-- channel is public. Another role too soon is said, the same one again is just a double press.
 function SquidBotsLite_AskRole(role)
 	if not bar then return end
-	state.askKey = state.askKey or {}
-	if GetTime() - (state.askKey[role] or -2) < 2 then return end
-	state.askKey[role] = GetTime()
+	if state.askKeyAt and GetTime() - state.askKeyAt < 2 then
+		if role ~= state.askKey then Print(L.ASK_SOON) end
+		return
+	end
+	state.askKey, state.askKeyAt = role, GetTime()
 	Ask(role)
 end
 
@@ -2687,6 +2691,11 @@ function complete.Rows(held)
 	return order
 end
 
+-- Half a second after a row took another offer, its buttons answer again.
+function complete.Settled(toast)
+	return GetTime() - (toast.changedAt or 0) >= 0.5
+end
+
 guildTabard.frame = CreateFrame("Frame")
 guildTabard.frame:RegisterEvent("GUILD_ROSTER_UPDATE")
 guildTabard.frame:RegisterEvent("PLAYER_GUILD_UPDATE")
@@ -2734,7 +2743,7 @@ local function BuildToasts()
 		toast.guild:Hide()
 		toast.invite:SetScript("OnClick", function(self)
 			local name = self:GetParent().offerName
-			if name then complete.Invite(name) end
+			if name and complete.Settled(self:GetParent()) then complete.Invite(name) end
 		end)
 		toast.close = CreateFrame("Button", nil, toast, "UIPanelCloseButton")
 		toast.close:SetWidth(20)
@@ -2742,6 +2751,7 @@ local function BuildToasts()
 		toast.close:SetPoint("RIGHT", 0, 0)
 		toast.close:SetScript("OnClick", function(self)
 			local name = self:GetParent().offerName
+			if not complete.Settled(self:GetParent()) then return end
 			for i = #toasts, 1, -1 do
 				if toasts[i].name == name then table.remove(toasts, i) end
 			end
@@ -2784,6 +2794,8 @@ local function RefreshToasts()
 	for i, toast in ipairs(toastFrames) do
 		local offer = rows[i]
 		if offer then
+			-- Another bot in this row: its buttons wait a moment, so a double click does not take the next bot too.
+			if toast.offerName ~= offer.name then toast.changedAt = now end
 			toast.offerName = offer.name
 			toast.text:SetText(offer.name)
 			toast.info:SetText("|cffaaaaaa" .. offer.class .. " " .. offer.level .. "|r")
@@ -2834,6 +2846,9 @@ function tips.Build()
 	f.next:SetPoint("BOTTOMRIGHT", -10, 8)
 	f.next:SetScript("OnClick", function() tips.Show(tips.step and tips.step < #tips.STEPS and tips.step + 1 or nil) end)
 	f:Hide()
+	-- Escape closes it, for good. Hidden with the bar, it is still shown itself, and comes back with it.
+	f:SetScript("OnHide", function(self) if not self:IsShown() then tips.step = nil end end)
+	table.insert(UISpecialFrames, "SquidBotsLiteTips")
 	tips.frame = f
 end
 
@@ -4615,7 +4630,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
 	if event == "ADDON_LOADED" and arg1 == "SquidBotsLite" then
 		SquidBotsLiteDB = SquidBotsLiteDB or {}
 		-- A new install only (the language is saved from the first load on): a player who had the addon before knows it.
-		tips.fresh = SquidBotsLiteDB.lang == nil and not SquidBotsLiteDB.tips
+		-- 0: still to be shown, kept until the first bubble, however short the first sessions are.
+		if SquidBotsLiteDB.lang == nil and SquidBotsLiteDB.tips == nil then SquidBotsLiteDB.tips = 0 end
+		tips.fresh = SquidBotsLiteDB.tips == 0
 		if not SquidBotsLiteCharDB then
 			-- First load on this character since 2.0: start from the account-wide place and state of 1.9.
 			SquidBotsLiteCharDB = { point = SquidBotsLiteDB.point, hidden = SquidBotsLiteDB.hidden, scale = 1 }

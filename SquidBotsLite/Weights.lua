@@ -305,7 +305,7 @@ end
 function W.Open(name)
 	name = strtrim(name or "")
 	if name == "" then name = UnitName("target") end
-	-- "/sbl weights aria": the alt whose name it is, whatever the case.
+	-- "/sbl weights myalt": the alt whose name it is, whatever the case.
 	for alt in pairs(name and SquidBotsLiteDB and SquidBotsLiteDB.alts or {}) do
 		if alt:lower() == name:lower() then name = alt break end
 	end
