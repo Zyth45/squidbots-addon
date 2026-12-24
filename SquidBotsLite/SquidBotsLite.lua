@@ -2846,9 +2846,21 @@ function tips.Build()
 	f.next:SetPoint("BOTTOMRIGHT", -10, 8)
 	f.next:SetScript("OnClick", function() tips.Show(tips.step and tips.step < #tips.STEPS and tips.step + 1 or nil) end)
 	f:Hide()
-	-- Escape closes it, for good. Hidden with the bar, it is still shown itself, and comes back with it.
-	f:SetScript("OnHide", function(self) if not self:IsShown() then tips.step = nil end end)
-	table.insert(UISpecialFrames, "SquidBotsLiteTips")
+	-- Escape closes it, for good, but only while it can be seen: hidden with the bar it is still "shown" itself and
+	-- comes back with it, so it leaves the game's list meanwhile (not when Escape closes it: the game is reading the list).
+	f:SetScript("OnHide", function(self)
+		if not self:IsShown() then tips.step = nil return end
+		for i = #UISpecialFrames, 1, -1 do
+			if UISpecialFrames[i] == "SquidBotsLiteTips" then table.remove(UISpecialFrames, i) end
+		end
+	end)
+	f:SetScript("OnShow", function()
+		-- Back after a fear, a stun or a charm: the same bubble.
+		tips.step = tips.step or tips.last
+		for _, name in ipairs(UISpecialFrames) do if name == "SquidBotsLiteTips" then return end end
+		table.insert(UISpecialFrames, "SquidBotsLiteTips")
+	end)
+	SquidBotsLite_KeepOnControlLoss(f)
 	tips.frame = f
 end
 
@@ -2872,6 +2884,7 @@ function tips.Show(step)
 		if tips.frame then tips.frame:Hide() end
 		return
 	end
+	tips.last = step
 	SquidBotsLiteDB.tips = 1
 	if not tips.frame then tips.Build() end
 	local f = tips.frame
