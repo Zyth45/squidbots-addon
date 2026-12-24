@@ -33,6 +33,10 @@ local STRINGS = {
 		TIP_PROFILES = "Right click: profiles (farm, strict follow, dungeon).",
 		PROFILES = "Profiles", P_FARM = "Farm (hunt, loot, eat)", P_STRICT = "Strict follow",
 		P_DUNGEON = "Dungeon mode", P_LEAVE_DUNGEON = "Leave dungeon mode",
+		TIP1 = "First, the bots", TIP1_T = "Click here to ask for a tank, a healer or damage, or for all your group misses.",
+		TIP2 = "Then, their offers", TIP2_T = "Bots who want to come show up above this bar. Click Invite to take one.",
+		TIP3 = "Last, the orders", TIP3_T = "Follow, stay, attack... Point at a button to know what it does. Type /sbl to hide or show the bar.",
+		TIP_NEXT = "Next (%d/3)", TIP_END = "Got it",
 		ASK_TANK = "Ask for a tank", ASK_HEAL = "Ask for a healer", ASK_DPS = "Ask for damage", ASK_ALL = "Ask for all three",
 		LFG_CLASS = "LFG specific bot", LFG_CLASS_TITLE = "A bot of a class", LFG_EVERY = "One ask per class every minute", LFG_WAIT = "%s: wait %d s",
 		ROLE_TANK_SHORT = "Tank", ROLE_HEAL_SHORT = "Heal", ROLE_DPS_SHORT = "DPS",
@@ -136,7 +140,7 @@ local STRINGS = {
 		BALANCE_DONE = "Group: %s.", BALANCE_MISSING = "No bot in the group can play %s.",
 		BALANCE_WAIT = "Asking the bots for their specializations...", BALANCE_RAID = "In a raid, the raid command already sets the roles: pick specializations bot by bot.",
 		SPECS_NOT_BOT = "not a bot", SPEC_ASK = "Ask the bot", TIP_ROLE = "Switch to %s.", TIP_NO_ROLE = "No specialization of this role.",
-		HELP = "SquidBots Manager: /sbl (show/hide), /sbl show, /sbl hide, /sbl scale 0.5-2, /sbl lang fr|en, /sbl channel <name>, /sbl alts, /sbl dashboard, /sbl quests, /sbl spec, /sbl keys, /sbl missions, /sbl world, /sbl dc, /sbl bot <name>, /sbl weights <name>, /sbl icons, /sbl raidframes on|off, /sbl questask, /sbl sheettrade on|off, /sbl roles on|off, /sbl acks on|off, /sbl minimap (its button), /sbl gm (GM only), /sbl reset. Key bindings: Esc > Key Bindings > SquidBots Manager.",
+		HELP = "SquidBots Manager: /sbl (show/hide), /sbl show, /sbl hide, /sbl scale 0.5-2, /sbl lang fr|en, /sbl channel <name>, /sbl alts, /sbl dashboard, /sbl quests, /sbl spec, /sbl keys, /sbl missions, /sbl world, /sbl dc, /sbl bot <name>, /sbl weights <name>, /sbl icons, /sbl raidframes on|off, /sbl questask, /sbl sheettrade on|off, /sbl roles on|off, /sbl acks on|off, /sbl minimap (its button), /sbl gm (GM only), /sbl tips (the first steps again), /sbl reset. Key bindings: Esc > Key Bindings > SquidBots Manager.",
 		SCALE_SET = "SquidBots Manager bar size: %s (this character).", SCALE_BAD = "Bar size: a number from 0.5 to 2, for example /sbl scale 1.2",
 		LANG_SET = "SquidBots Manager language: English.", CHANNEL_SET = "SquidBots Manager asks in: %s",
 	},
@@ -168,6 +172,10 @@ local STRINGS = {
 		TIP_PROFILES = "Clic droit : les profils (farm, suivi strict, donjon).",
 		PROFILES = "Profils", P_FARM = "Farm (chasse, butin, repas)", P_STRICT = "Suivi strict",
 		P_DUNGEON = "Mode donjon", P_LEAVE_DUNGEON = "Quitter le mode donjon",
+		TIP1 = "D'abord, les bots", TIP1_T = "Cliquez ici pour demander un tank, un soigneur ou des DPS, ou tout ce qui manque à votre groupe.",
+		TIP2 = "Ensuite, leurs offres", TIP2_T = "Les bots qui veulent venir s'affichent au-dessus de la barre. Cliquez sur Inviter pour en prendre un.",
+		TIP3 = "Enfin, les ordres", TIP3_T = "Suivre, rester, attaquer... Passez la souris sur un bouton pour savoir ce qu'il fait. Tapez /sbl pour cacher ou montrer la barre.",
+		TIP_NEXT = "Suivant (%d/3)", TIP_END = "Compris",
 		ASK_TANK = "Demander un tank", ASK_HEAL = "Demander un soigneur", ASK_DPS = "Demander des DPS", ASK_ALL = "Demander les trois",
 		LFG_CLASS = "LFG bot précis", LFG_CLASS_TITLE = "Un bot d'une classe", LFG_EVERY = "Une demande par classe par minute", LFG_WAIT = "%s : attendez %d s",
 		ROLE_TANK_SHORT = "Tank", ROLE_HEAL_SHORT = "Soin", ROLE_DPS_SHORT = "DPS",
@@ -272,7 +280,7 @@ local STRINGS = {
 		BALANCE_DONE = "Groupe : %s.", BALANCE_MISSING = "Aucun bot du groupe ne peut jouer %s.",
 		BALANCE_WAIT = "Demande de leurs spécialisations aux bots...", BALANCE_RAID = "En raid, la commande de raid répartit déjà les rôles : choisissez les spécialisations bot par bot.",
 		SPECS_NOT_BOT = "pas un bot", SPEC_ASK = "Demander au bot", TIP_ROLE = "Passer en %s.", TIP_NO_ROLE = "Aucune spécialisation de ce rôle.",
-		HELP = "SquidBots Manager : /sbl (afficher/cacher), /sbl show, /sbl hide, /sbl scale 0.5-2, /sbl lang fr|en, /sbl channel <nom>, /sbl alts, /sbl dashboard, /sbl quests, /sbl spec, /sbl keys, /sbl missions, /sbl world, /sbl dc, /sbl bot <name>, /sbl weights <name>, /sbl icons, /sbl raidframes on|off, /sbl questask, /sbl sheettrade on|off, /sbl roles on|off, /sbl acks on|off, /sbl minimap (son bouton), /sbl gm (MJ), /sbl reset. Raccourcis : Échap > Raccourcis > SquidBots Manager.",
+		HELP = "SquidBots Manager : /sbl (afficher/cacher), /sbl show, /sbl hide, /sbl scale 0.5-2, /sbl lang fr|en, /sbl channel <nom>, /sbl alts, /sbl dashboard, /sbl quests, /sbl spec, /sbl keys, /sbl missions, /sbl world, /sbl dc, /sbl bot <name>, /sbl weights <name>, /sbl icons, /sbl raidframes on|off, /sbl questask, /sbl sheettrade on|off, /sbl roles on|off, /sbl acks on|off, /sbl minimap (son bouton), /sbl gm (MJ), /sbl tips (revoir les premiers pas), /sbl reset. Raccourcis : Échap > Raccourcis > SquidBots Manager.",
 		SCALE_SET = "Taille de la barre SquidBots Manager : %s (ce personnage).", SCALE_BAD = "Taille de la barre : un nombre de 0,5 à 2, par exemple /sbl scale 1.2",
 		LANG_SET = "Langue de SquidBots Manager : français.", CHANNEL_SET = "SquidBots Manager demande dans : %s",
 	},
@@ -472,7 +480,7 @@ function ui.Rule(f, y)
 end
 local ROLE_BUTTON_ICONS = { tank = "Interface\\Icons\\Ability_Defend", heal = "Interface\\Icons\\Spell_Holy_FlashHeal",
 	dps = "Interface\\Icons\\Ability_MeleeDamage" }
-local BINDINGS = { { "follow", "FOLLOW" }, { "stay", "STAY" }, { "attack", "M_ATTACK" }, { "passive", "TOGGLE_PASSIVE" }, { "pull", "TOGGLE_PULL" },
+local BINDINGS = { { "asktank", "ASK_TANK" }, { "askheal", "ASK_HEAL" }, { "askdps", "ASK_DPS" }, { "follow", "FOLLOW" }, { "stay", "STAY" }, { "attack", "M_ATTACK" }, { "passive", "TOGGLE_PASSIVE" }, { "pull", "TOGGLE_PULL" },
 	{ "dungeon", "DUNGEON" }, { "summon", "SUMMON" }, { "alts", "ALTS" }, { "release", "RELEASE" } }
 
 local roleByName, badges, toasts = {}, {}, {}
@@ -654,6 +662,16 @@ local function Ask(roles)
 		return
 	end
 	SendLfg("lfg bot " .. roles, function() AskWait(roles) end)
+end
+
+-- Key bindings (none set by default): the "Bots" menu's asks. A key hit again within 2 s is the same ask: the channel
+-- is public.
+function SquidBotsLite_AskRole(role)
+	if not bar then return end
+	state.askKey = state.askKey or {}
+	if GetTime() - (state.askKey[role] or -2) < 2 then return end
+	state.askKey[role] = GetTime()
+	Ask(role)
 end
 
 -- No offer at all for a role a while later: say why (the server only sends bots close to the player's level)
@@ -1385,10 +1403,10 @@ function complete.Start()
 	Ask(table.concat(roles, " "))
 end
 
--- The offers that fill the missing roles, in the order they came.
+-- The offers that fill the missing roles, in the order they are shown.
 function complete.Pick(need)
 	local left, picked = { tank = need.tank, heal = need.heal, dps = need.dps }, {}
-	for _, offer in ipairs(toasts) do
+	for _, offer in ipairs(complete.Order()) do
 		if not complete.invited[offer.name] and (left[offer.role] or 0) > 0 then
 			left[offer.role] = left[offer.role] - 1
 			table.insert(picked, offer)
@@ -2642,6 +2660,33 @@ function guildTabard.Is(offer)
 	return offer.guild or (IsInGuild() and guildTabard.names[offer.name]) or false
 end
 
+-- 3.7: the offers as shown: the guild's bots first (nearest the bar), then the others, each group in the order they
+-- came. Every offer is in it; `toasts` itself keeps the order of arrival.
+function complete.Order()
+	local order = {}
+	for _, offer in ipairs(toasts) do if guildTabard.Is(offer) then table.insert(order, offer) end end
+	for _, offer in ipairs(toasts) do if not guildTabard.Is(offer) then table.insert(order, offer) end end
+	return order
+end
+
+-- What the rows show. With the mouse over them the rows keep their place, new offers last: a guild offer coming in
+-- must not slide another bot under a click on Invite.
+function complete.Rows(held)
+	local order = complete.Order()
+	if held and complete.shown then
+		local kept, seen = {}, {}
+		for _, old in ipairs(complete.shown) do
+			for _, offer in ipairs(order) do
+				if offer.name == old.name then table.insert(kept, offer); seen[offer] = true end
+			end
+		end
+		for _, offer in ipairs(order) do if not seen[offer] then table.insert(kept, offer) end end
+		order = kept
+	end
+	complete.shown = order
+	return order
+end
+
 guildTabard.frame = CreateFrame("Frame")
 guildTabard.frame:RegisterEvent("GUILD_ROSTER_UPDATE")
 guildTabard.frame:RegisterEvent("PLAYER_GUILD_UPDATE")
@@ -2731,8 +2776,13 @@ local function RefreshToasts()
 		end
 	end
 	complete.Tick()
+	local held = false
+	for _, toast in ipairs(toastFrames) do
+		if toast.offerName and MouseIsOver(toast) then held = true end
+	end
+	local rows = complete.Rows(held)
 	for i, toast in ipairs(toastFrames) do
-		local offer = toasts[i]
+		local offer = rows[i]
 		if offer then
 			toast.offerName = offer.name
 			toast.text:SetText(offer.name)
@@ -2749,6 +2799,84 @@ local function RefreshToasts()
 	if state.barForOffer and #toasts == 0 then
 		state.barForOffer = nil
 		if SquidBotsLiteCharDB.hidden then bar:Hide() end
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- 3.7: first steps, three bubbles by the bar, one after the other. Only for a new install, once for the account: noted
+-- as seen when the first one shows, so neither a reload nor another character plays them again. /sbl tips on demand.
+-- ---------------------------------------------------------------------------
+local tips = { DELAY = 5, STEPS = { "recruit", "bar", "follow" } }
+
+function tips.Build()
+	local f = CreateFrame("Frame", "SquidBotsLiteTips", bar)
+	f:SetWidth(270)
+	f:SetHeight(116)
+	f:SetFrameStrata("DIALOG")
+	f:SetClampedToScreen(true)
+	f:EnableMouse(true)
+	f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+		tile = true, tileSize = 16, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+	f:SetBackdropColor(0.05, 0.05, 0.08, 0.95)
+	f:SetBackdropBorderColor(1, 0.82, 0)
+	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	f.title:SetPoint("TOPLEFT", 12, -10)
+	f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	f.text:SetPoint("TOPLEFT", 12, -28)
+	f.text:SetWidth(246)
+	f.text:SetJustifyH("LEFT")
+	f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+	f.close:SetPoint("TOPRIGHT", 2, 2)
+	f.close:SetScript("OnClick", function() tips.Show(nil) end)
+	f.next = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+	f.next:SetWidth(110)
+	f.next:SetHeight(20)
+	f.next:SetPoint("BOTTOMRIGHT", -10, 8)
+	f.next:SetScript("OnClick", function() tips.Show(tips.step and tips.step < #tips.STEPS and tips.step + 1 or nil) end)
+	f:Hide()
+	tips.frame = f
+end
+
+-- Under the bar; above it, and above the offers, when the bar is low on the screen.
+function tips.Place()
+	local f, key = tips.frame, tips.STEPS[tips.step]
+	local anchor = key == "bar" and bar or buttons[key]
+	f:ClearAllPoints()
+	if (bar:GetBottom() or 0) > 150 then
+		f:SetPoint("TOP", anchor, "BOTTOM", 0, -16)
+	else
+		local offers = #toasts * 36 + (complete.button and complete.button:IsShown() and 28 or 0)
+		f:SetPoint("BOTTOM", anchor, "TOP", 0, 12 + offers)
+	end
+end
+
+-- Bubble `step`, or none: closed for good.
+function tips.Show(step)
+	tips.step = step
+	if not step then
+		if tips.frame then tips.frame:Hide() end
+		return
+	end
+	SquidBotsLiteDB.tips = 1
+	if not tips.frame then tips.Build() end
+	local f = tips.frame
+	f.title:SetText(L["TIP" .. step])
+	f.text:SetText(L["TIP" .. step .. "_T"])
+	f.next:SetText(step < #tips.STEPS and string.format(L.TIP_NEXT, step) or L.TIP_END)
+	tips.Place()
+	f:Show()
+end
+
+-- Every 0.3 s: the first bubble once the bar is on screen (not during a new character's opening film), out of combat;
+-- then its place, as the bar moves or offers come.
+function tips.Tick(now)
+	if tips.step then tips.Place() return end
+	if not tips.fresh then return end
+	if not bar:IsVisible() or UnitAffectingCombat("player") then tips.at = nil return end
+	tips.at = tips.at or now
+	if now - tips.at >= tips.DELAY then
+		tips.fresh = nil
+		tips.Show(1)
 	end
 end
 
@@ -4486,6 +4614,8 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:SetScript("OnEvent", function(self, event, arg1, arg2)
 	if event == "ADDON_LOADED" and arg1 == "SquidBotsLite" then
 		SquidBotsLiteDB = SquidBotsLiteDB or {}
+		-- A new install only (the language is saved from the first load on): a player who had the addon before knows it.
+		tips.fresh = SquidBotsLiteDB.lang == nil and not SquidBotsLiteDB.tips
 		if not SquidBotsLiteCharDB then
 			-- First load on this character since 2.0: start from the account-wide place and state of 1.9.
 			SquidBotsLiteCharDB = { point = SquidBotsLiteDB.point, hidden = SquidBotsLiteDB.hidden, scale = 1 }
@@ -4517,6 +4647,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
 			ProbeRoles()
 			who.Tick()
 			state.Tick(GetTime())
+			tips.Tick(GetTime())
 			TickAlts()
 			TickSpecs()
 			dc.Tick()
@@ -4577,6 +4708,7 @@ SlashCmdList["SQUIDBOTSLITE"] = function(message)
 		AltsTexts()
 		RefreshAlts()
 		SpecsTexts()
+		if tips.step then tips.Show(tips.step) end
 		-- The key binding names of the other bars, in the new language without a reload.
 		if SquidBotsLite_MainTankBindingNames then SquidBotsLite_MainTankBindingNames() end
 		if SquidBotsLite_KeySpells and SquidBotsLite_KeySpells.BindingNames then SquidBotsLite_KeySpells.BindingNames() end
@@ -4637,6 +4769,9 @@ SlashCmdList["SQUIDBOTSLITE"] = function(message)
 		SetBarShown(true)
 	elseif command == "minimap" and SquidBotsLite_MinimapToggle then
 		SquidBotsLite_MinimapToggle()
+	elseif command == "tips" then
+		SetBarShown(true)
+		tips.Show(1)
 	elseif command == "show" then
 		SetBarShown(true)
 	elseif command == "hide" then
