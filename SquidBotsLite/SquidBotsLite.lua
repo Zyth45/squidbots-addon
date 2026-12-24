@@ -52,7 +52,7 @@ local STRINGS = {
 		CMD_UNKNOWN = "This realm does not know the command %s.",
 		DC_NOT_IN_DUNGEON = "Dungeon clear starts inside a dungeon, with a tank bot in your group: it leads, you follow.", DC_ABSENT = "No dungeon clear on this realm: click Dungeon again for the SquidBots dungeon mode.", DC_NOT_INSTALLED = "Dungeon Clear not installed on this server: click Dungeon again for the SquidBots dungeon mode.",
 		TIP_DUNGEON_NODC = "Dungeon mode: bots stick to you, avoid ground effects, engage with you. Dungeon Clear is not installed on this server.", DC_ON = "On", DC_OFF = "Off", DC_PAUSE_B = "Pause", DC_SKIP_B = "Skip",
-		DC_P_DYN = "Dynamic", DC_P_LEEROY = "Leeroy", DC_P_ADV = "Advanced",
+		DC_P_DYN = "Dynamic", DC_P_LEEROY = "Leeroy", DC_P_ADV = "Advanced", DC_P_FAST = "Fast",
 		DC_BOSSES_T = "Bosses", DC_REFRESH = "Refresh", DC_GO = "Go", DC_NEXT = "Next boss: %s", DC_NONE = "none",
 		DC_NO_LIST = "No list yet: Refresh, inside a dungeon with a tank bot in your group.",
 		DC_PULL_T = "Pull mode", DC_STALLED = "blocked", DC_RESUME = "Resume",
@@ -61,7 +61,8 @@ local STRINGS = {
 		TIP_DC_PAUSE = "The tank stops where it is without ending the clear; click again to go on.",
 		TIP_DC_SKIP = "The tank gives up what it is on (a boss it cannot reach, a stuck step) and goes to the next boss. The skipped boss stays in the list: Go takes it back there.",
 		TIP_DC_P_DYN = "Pack by pack: walks into an easy one, pulls a big or tight one back to a camp. Best for most dungeons.",
-		TIP_DC_P_LEEROY = "Walks straight into every pack and fights there. Fastest, for dungeons you outgear.",
+		TIP_DC_P_LEEROY = "Walks straight into every pack and fights there, with the usual stops for mana.",
+		TIP_DC_P_FAST = "Runs straight into every pack and hardly stops for mana. For a group that outgears the dungeon.",
 		TIP_DC_P_ADV = "Pulls every pack back to a held camp before fighting it. Slowest and safest.",
 		TIP_DC_REFRESH = "Asks the tank for the list of bosses again.",
 		TIP_DC_GO = "The tank heads straight for this boss (and starts the clear if it was off).",
@@ -187,7 +188,7 @@ local STRINGS = {
 		DC_NOT_IN_DUNGEON = "Dungeon clear se lance dans un donjon, avec un bot tank dans le groupe : il mène, vous suivez.", DC_NOT_INSTALLED = "Dungeon Clear n'est pas installé sur ce serveur : recliquez sur Donjon pour le mode donjon SquidBots.",
 		TIP_DUNGEON_NODC = "Mode donjon : les bots restent avec vous, évitent les zones au sol, engagent avec vous. Dungeon Clear n'est pas installé sur ce serveur.",
 		DC_ABSENT = "Pas de dungeon clear sur ce royaume : recliquez sur Donjon pour le mode donjon SquidBots.", DC_ON = "Démarrer", DC_OFF = "Arrêter", DC_PAUSE_B = "Pause", DC_SKIP_B = "Passer",
-		DC_P_DYN = "Dynamique", DC_P_LEEROY = "Leeroy", DC_P_ADV = "Avancé",
+		DC_P_DYN = "Dynamique", DC_P_LEEROY = "Leeroy", DC_P_ADV = "Avancé", DC_P_FAST = "Rapide",
 		DC_BOSSES_T = "Boss", DC_REFRESH = "Actualiser", DC_GO = "Go", DC_NEXT = "Prochain boss : %s", DC_NONE = "aucun",
 		DC_NO_LIST = "Pas encore de liste : Actualiser, dans un donjon avec un bot tank dans le groupe.",
 		DC_PULL_T = "Mode de pull", DC_STALLED = "bloqué", DC_RESUME = "Reprendre",
@@ -196,7 +197,8 @@ local STRINGS = {
 		TIP_DC_PAUSE = "Le tank s'arrête sur place sans finir le clear ; recliquez pour repartir.",
 		TIP_DC_SKIP = "Le tank abandonne ce qu'il fait (un boss qu'il n'atteint pas, une étape bloquée) et passe au boss suivant. Le boss passé reste dans la liste : Go l'y ramène.",
 		TIP_DC_P_DYN = "Pack par pack : fonce sur un pack facile, tire un pack gros ou serré vers un camp. Le meilleur choix pour la plupart des donjons.",
-		TIP_DC_P_LEEROY = "Fonce sur chaque pack et se bat sur place. Le plus rapide, pour les donjons où vous êtes bien équipés.",
+		TIP_DC_P_LEEROY = "Fonce sur chaque pack et se bat sur place, avec les arrêts habituels pour le mana.",
+		TIP_DC_P_FAST = "Fonce sur chaque pack et ne s'arrête presque pas pour le mana. Pour un groupe trop fort pour le donjon.",
 		TIP_DC_P_ADV = "Tire chaque pack vers un camp avant de le combattre. Le plus lent, le plus sûr.",
 		TIP_DC_REFRESH = "Redemande au tank la liste des boss.",
 		TIP_DC_GO = "Le tank va droit vers ce boss (et lance le clear s'il était arrêté).",
@@ -3916,7 +3918,8 @@ end)
 
 -- The tank sends every player of its group "DC" addon messages (STATUS, CHAT); nothing is sent to read them. STATUS fields:
 -- 1 "STATUS", 2 enabled, 3 boss entry, 4 next boss, 5 stall reason, 6 skipped, 7 state, 8 detail (English),
--- 9 pull setting (0 Leeroy, 1 Advanced, 2 Dynamic), 10 Dynamic's choice for the current pack.
+-- 9 pull setting (0 Leeroy, 1 Advanced, 2 Dynamic), 10 Dynamic's choice for the current pack,
+-- 11 Fast mode (1 on, 0 off; field 9 says 0 meanwhile). No field 11: a clear before 3.7, without Fast.
 function dc.OnAddon(message)
 	local parts, start = {}, 1
 	while true do
@@ -3962,6 +3965,8 @@ function dc.OnAddon(message)
 	if parts[1] ~= "STATUS" then return end
 	if dc.module ~= "on" then dc.module, dc.waitUntil = "on", nil end
 	dc.pull = tonumber(parts[9] or "")
+	dc.fast = nil
+	if parts[11] == "1" or parts[11] == "0" then dc.fast = parts[11] == "1" end
 	local wasRunning = dc.enabled
 	dc.enabled, dc.state, dc.detail, dc.stall = parts[2] == "1", parts[7] or "", parts[8] or "", parts[5] or ""
 	-- A clear that starts (whoever started it) turns Main tank off: the two never run together.
@@ -4084,10 +4089,11 @@ function dc.BuildPanel()
 		{ 74, "DC_PAUSE_B", function() dc.Send("pause") end, "TIP_DC_PAUSE", "pause" },
 		{ 74, "DC_SKIP_B", function() dc.Send("skip") end, "TIP_DC_SKIP" } })
 	f.pullTitle = dc.Heading(f, -138)
-	-- ".dc pull off|on|dynamic": off = Leeroy, on = Advanced; the lit one follows the tank's STATUS.
+	-- ".dc pull off|on|dynamic|fast": off = Leeroy, on = Advanced; Fast only where the clear has it. The lit one follows the tank's STATUS.
 	Row(-152, { { 100, "DC_P_DYN", function() dc.Send("pull dynamic") end, "TIP_DC_P_DYN", "pullDyn" },
 		{ 98, "DC_P_LEEROY", function() dc.Send("pull off") end, "TIP_DC_P_LEEROY", "pullLeeroy" },
-		{ 98, "DC_P_ADV", function() dc.Send("pull on") end, "TIP_DC_P_ADV", "pullAdv" } })
+		{ 98, "DC_P_ADV", function() dc.Send("pull on") end, "TIP_DC_P_ADV", "pullAdv" },
+		{ 74, "DC_P_FAST", function() dc.Send("pull fast") end, "TIP_DC_P_FAST", "pullFast" } })
 	dc.Rule(f, -180)
 	f.bossTitle = dc.Heading(f, -188)
 	local refresh = dc.Button(f, 80, "DC_REFRESH", function() dc.AskBosses() end, "TIP_DC_REFRESH")
@@ -4348,6 +4354,16 @@ function dc.RefreshPanel()
 		if button.label then button:SetText(L[button.label]) end
 		if off then button:Disable() else button:Enable() end
 	end
+	-- Three pull modes over the width, or four with Fast.
+	local x = 16
+	for i, key in ipairs({ "pullDyn", "pullLeeroy", "pullAdv", "pullFast" }) do
+		local width = dc.fast ~= nil and 74 or i == 1 and 100 or 98
+		f[key]:SetWidth(width)
+		f[key]:ClearAllPoints()
+		f[key]:SetPoint("TOPLEFT", x, -152)
+		x = x + width + 4
+	end
+	if dc.fast ~= nil then f.pullFast:Show() else f.pullFast:Hide() end
 	local bosses = off and {} or (dc.bosses or {})
 	local shown = math.min(#bosses, dc.ROWS)
 	-- The panel fits the list: no empty space under a short dungeon.
@@ -4384,8 +4400,9 @@ function dc.RefreshPanel()
 	if dc.enabled then f.on:Disable() else f.off:Disable() end
 	if not dc.enabled then f.pause:Disable() end
 	for key, value in pairs({ pullLeeroy = 0, pullAdv = 1, pullDyn = 2 }) do
-		if dc.pull == value then f[key]:LockHighlight() else f[key]:UnlockHighlight() end
+		if dc.pull == value and not dc.fast then f[key]:LockHighlight() else f[key]:UnlockHighlight() end
 	end
+	if dc.fast then f.pullFast:LockHighlight() else f.pullFast:UnlockHighlight() end
 	f.empty:SetText(#bosses == 0 and L.DC_NO_LIST or "")
 	local dead, total = 0, 0
 	for _, boss in ipairs(bosses) do

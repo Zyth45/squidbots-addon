@@ -137,6 +137,7 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 
 **3.7.0** (for CoA Bots 3.7)
 - **Stat weights** (bot sheet, Info tab, or `/sbl weights <name>`): see how much your alt values each stat for its specialization, set any of them, give one or all back. Your own alts only; the alt keeps what it wears until its next loot, or Best gear. Needs CoA Bots 3.7.
+- **Fast pull mode** (Dungeon clear panel): runs straight into every pack and hardly stops for mana, for a group that outgears the dungeon. Needs CoA Bots 3.7.
 - **Complete my group** (Bots menu): one click asks only for the roles missing in your group of 5, then **Invite all** above the offers takes just the bots you need. A member whose role is unknown is named, and counted as damage.
 - Bot sheet: Destroy, Best gear, Abandon quest and Automatic talents go to the bot named in the question, even if another sheet opened before you clicked Yes.
 - Chat: only the answers the addon asked for are hidden; anything else a bot says right after an automatic question shows again.
