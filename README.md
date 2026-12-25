@@ -18,7 +18,7 @@ The Active / Passive button shows where the bots stand: a charge arrow and *Acti
 
 The **Auto pull** button chooses whether the tank pulls on its own (arrow, *Auto pull*) or waits for you (shield, *No pull*): then it only fights what you or the group attack.
 
-When a bot dies, a **Release** button shows up at the end of the bar: dead bots release their spirit and run back to their body.
+When a bot dies, a **Release** button shows up at the end of the bar: dead bots release their spirit. In a dungeon or a raid they come back to life at the entrance (in a raid, not during a boss fight).
 
 Right-click the bar for profiles: **Farm** (hunt, loot, eat), **Strict follow**, **Dungeon**, plus two submenus:
 
@@ -150,6 +150,9 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 - A bot that joins just after another is recognised without waiting for the next group change, and a lost role answer is asked once more.
 - A bar hidden with /sbl hide hides again once the last offer is gone.
 - World panel: a request without an answer is sent once more (never an order), and "Not on this realm" is no longer said for a feature that worked before.
+- Dungeon clear is still found after a /reload while the tank is dead, and the answer to Start is never hidden.
+- Release: the tooltip says where the bots come back to life in a dungeon.
+- Known limit: the lines Dungeon Clear writes (why it stopped, what to do) are in English, in the French addon too.
 - "What is this bot doing?" shows on bots only, and its command is no longer said aloud on an older realm.
 
 **3.5.1** (2026-12-23, for CoA Bots 3.5.0 and later)

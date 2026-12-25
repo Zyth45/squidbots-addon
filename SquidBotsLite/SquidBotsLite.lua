@@ -114,7 +114,7 @@ local STRINGS = {
 		ALTS_LINKED = "linked account", ALTS_FROM_LINKED = "From a linked account: logged in with it, it stays listed here.",
 		M_SHEET = "Bot sheet (gear, bags, quests)", M_STATS = "Stats (bags, money, xp)", M_GEAR = "Best gear", M_HEAL_ME = "Heal only me", M_HEAL_ALL = "Heal the whole group",
 		SUMMON = "Regroup", TIP_SUMMON = "Bots teleport next to you. Handy when one is stuck.",
-		RELEASE = "Release", TIP_RELEASE = "Shown when a bot is dead: dead bots release their spirit and run back to their body.",
+		RELEASE = "Release", TIP_RELEASE = "Shown when a bot is dead: dead bots release their spirit. In a dungeon or a raid they come back to life at the entrance (in a raid, not during a boss fight).",
 		ROLE_ORDERS = "Orders by role", R_TANK_ATTACK = "Tank: attack my target", R_DPS_ATTACK = "Damage: attack my target",
 		R_HEAL_FOLLOW = "Healers: follow me", R_HEAL_STAY = "Healers: stay here", R_MELEE_FLEE = "Melee: back to me, hold fire",
 		FORMATION = "Formation", F_NEAR = "Close (default)", F_LINE = "Line", F_CIRCLE = "Circle", F_SHIELD = "Shield around me",
@@ -255,7 +255,7 @@ local STRINGS = {
 		ALTS_LINKED = "compte lié", ALTS_FROM_LINKED = "D'un compte lié : connecté une fois d'ici, il reste dans la liste.",
 		M_SHEET = "Fiche du bot (équipement, sacs, quêtes)", M_STATS = "Stats (sacs, argent, xp)", M_GEAR = "Meilleur équipement", M_HEAL_ME = "Ne soigner que moi", M_HEAL_ALL = "Soigner tout le groupe",
 		SUMMON = "Rappel", TIP_SUMMON = "Les bots se téléportent près de vous. Pratique quand l'un d'eux est coincé.",
-		RELEASE = "Libérer", TIP_RELEASE = "Visible quand un bot est mort : les bots morts libèrent leur esprit et rejoignent leur corps.",
+		RELEASE = "Libérer", TIP_RELEASE = "Visible quand un bot est mort : les bots morts libèrent leur esprit. En donjon ou en raid, ils reviennent à la vie à l'entrée (en raid, pas pendant un combat de boss).",
 		ROLE_ORDERS = "Ordres par rôle", R_TANK_ATTACK = "Tank : attaquer ma cible", R_DPS_ATTACK = "DPS : attaquer ma cible",
 		R_HEAL_FOLLOW = "Soigneurs : me suivre", R_HEAL_STAY = "Soigneurs : rester ici", R_MELEE_FLEE = "Corps à corps : revenir sans attaquer",
 		FORMATION = "Formation", F_NEAR = "Proche (par défaut)", F_LINE = "Ligne", F_CIRCLE = "Cercle", F_SHIELD = "Bouclier autour de moi",
@@ -948,7 +948,21 @@ end
 -- frames see an event before our frame does, so their filter only reads, and the handler decides.
 function dc.IsAnswer(message)
 	return message:find("^mod%-dungeon%-clear is disabled on this server") or message == "No tank bot found in your group."
-		or message == "This command must be used in-game."
+		or message == "This command must be used in-game." or dc.IsNoLivingTank(message)
+end
+
+-- 3.7: the group's tank is dead. In any words that say so, that line proves the module is there: after a /reload
+-- on a wipe, the probe no longer ends on "absent". Only asked about lines that come while the probe waits.
+function dc.IsNoLivingTank(message)
+	local text = message:lower()
+	return text:find("%f[%a]tank") and (text:find("%f[%a]dead%f[%A]") or text:find("%f[%a]alive%f[%A]") or text:find("%f[%a]living%f[%A]")) and true
+end
+
+-- An order of the player's (Start, Go...) just sent: its answer is never taken for the probe's and hidden.
+function dc.JustOrdered()
+	for text, at in pairs(dc.sent) do
+		if text:find("^%.dc ") and GetTime() - at < 3 then return true end
+	end
 end
 
 function dc.JustAnswered()
@@ -4628,7 +4642,7 @@ function dc.TickLine()
 end
 
 ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, message)
-	if dc.IsAnswer(message) and dc.JustAnswered() then return true end
+	if dc.IsAnswer(message) and dc.JustAnswered() and not dc.JustOrdered() then return true end
 end)
 for _, e in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM" }) do
 	ChatFrame_AddMessageEventFilter(e, function(_, _, message, name)
