@@ -139,6 +139,7 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 - **Stat weights** (bot sheet, Info tab, or `/sbl weights <name>`): see how much your alt values each stat for its specialization, set any of them, give one or all back. Your own alts only; the alt keeps what it wears until its next loot, or Best gear. Needs CoA Bots 3.7.
 - **Fast pull mode** (Dungeon clear panel): runs straight into every pack and hardly stops for mana, for a group that outgears the dungeon. Needs CoA Bots 3.7.
 - **Key bindings to recruit**: ask for a tank, a healer or damage (Esc > Key Bindings > SquidBots Manager; no key is set by default).
+- Asking for bots: one ask every 2 seconds at most, for the menu, the keys, Complete my group and the classes together, so repeated clicks no longer fill the public channel.
 - **Your guild's bots first** in the offers, and picked first by Invite all.
 - **First steps**: three short bubbles by the bar on a new install, once. `/sbl tips` shows them again.
 - **Complete my group** (Bots menu): one click asks only for the roles missing in your group of 5, then **Invite all** above the offers takes just the bots you need. A member whose role is unknown is named, and counted as damage.

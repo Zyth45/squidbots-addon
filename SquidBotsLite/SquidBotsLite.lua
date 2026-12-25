@@ -666,16 +666,20 @@ local function Ask(roles)
 	SendLfg("lfg bot " .. roles, function() AskWait(roles) end)
 end
 
--- Key bindings (none set by default): the "Bots" menu's asks. One ask every 2 s for the three keys together: the
--- channel is public. Another role too soon is said, the same one again is just a double press.
-function SquidBotsLite_AskRole(role)
-	if not bar then return end
+-- The channel is public: one ask every 2 s for the keys, the menu, "Complete my group" and the classes together.
+-- Another ask too soon is said, the same one again is just a double press.
+function state.MayAsk(what)
 	if state.askKeyAt and GetTime() - state.askKeyAt < 2 then
-		if role ~= state.askKey then Print(L.ASK_SOON) end
+		if what ~= state.askKey then Print(L.ASK_SOON) end
 		return
 	end
-	state.askKey, state.askKeyAt = role, GetTime()
-	Ask(role)
+	state.askKey, state.askKeyAt = what, GetTime()
+	return true
+end
+
+-- The "Bots" menu's asks and their key bindings (no key set by default).
+function SquidBotsLite_AskRole(role)
+	if bar and state.MayAsk(role) then Ask(role) end
 end
 
 -- No offer at all for a role a while later: say why (the server only sends bots close to the player's level)
@@ -728,6 +732,7 @@ function lfgc.SetUntil(class, at)
 end
 
 function lfgc.Send(class, role)
+	if not state.MayAsk(class .. " " .. role) then return end
 	SendLfg("lfg bot " .. string.lower(class) .. " " .. role, function()
 		lfgc.asked = lfgc.asked or {}
 		lfgc.asked[class] = GetTime()
@@ -1035,10 +1040,10 @@ local function RecruitMenu()
 	local items = {
 		{ text = L.RECRUIT, isTitle = true, notCheckable = true },
 		{ text = L.COMPLETE, notCheckable = true, func = function() complete.Start() end },
-		{ text = L.ASK_TANK, notCheckable = true, func = function() Ask("tank") end },
-		{ text = L.ASK_HEAL, notCheckable = true, func = function() Ask("heal") end },
-		{ text = L.ASK_DPS, notCheckable = true, func = function() Ask("dps") end },
-		{ text = L.ASK_ALL, notCheckable = true, func = function() Ask("tank heal dps") end },
+		{ text = L.ASK_TANK, notCheckable = true, func = function() SquidBotsLite_AskRole("tank") end },
+		{ text = L.ASK_HEAL, notCheckable = true, func = function() SquidBotsLite_AskRole("heal") end },
+		{ text = L.ASK_DPS, notCheckable = true, func = function() SquidBotsLite_AskRole("dps") end },
+		{ text = L.ASK_ALL, notCheckable = true, func = function() SquidBotsLite_AskRole("tank heal dps") end },
 		{ text = L.LFG_CLASS, notCheckable = true, func = function()
 			-- The game closes its menus right after the click: the class list opens a frame later.
 			lfgc.opener = lfgc.opener or CreateFrame("Frame")
@@ -1453,6 +1458,7 @@ function complete.Start()
 	local need, why, unknown, free = complete.Plan()
 	if not need then Print(L[why]) return end
 	if free == 0 then Print(L.COMPLETE_FULL) return end
+	if not state.MayAsk("complete") then return end
 	Print(string.format(L.COMPLETE_ASK, L["ROLE_" .. string.upper(SquidBotsLiteDB.myRole or "dps")], complete.Words(need)))
 	if #unknown > 0 then Print(string.format(L.COMPLETE_UNKNOWN, table.concat(unknown, ", "))) end
 	local roles = {}
