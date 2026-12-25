@@ -997,16 +997,27 @@ function dc.JustAnswered()
 	return dc.Probing() or (dc.answeredAt and GetTime() - dc.answeredAt < 1)
 end
 
+-- "Tanky|cfff00000: why" or "Tanky, Other|cfff00000: why", a bot's words to its master: the words, when one of the
+-- names is in the group. The colour is taken out first.
+function dc.BotLine(message)
+	local names, text = message:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^([^:]+): (.+)$")
+	for name in (names or ""):gmatch("[^,%s]+") do
+		if name ~= UnitName("player") and SquidBotsLite_InGroup(name) then return text end
+	end
+end
+
 function dc.OnSystem(message)
+	local words = dc.BotLine(message)
+	if words then
+		dc.heard, dc.heardAt = words, GetTime()
+		-- The master reads why the tank does not go on: no need for our own line after it.
+		dc.resumeUntil = nil
+	end
 	if message:find("^mod%-dungeon%-clear is disabled on this server") then
 		if dc.Probing() then dc.answeredAt = GetTime() end
 		dc.module, dc.waitUntil, dc.helloUntil = "off", nil, nil
 	elseif dc.Probing() and dc.IsAnswer(message) then
 		dc.module, dc.waitUntil, dc.helloUntil, dc.answeredAt = "on", nil, nil, GetTime()
-	elseif dc.resumeUntil then
-		-- "TankBot: why it does not go on", to the bot's master: no need for our own line after it.
-		local name = message:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^%[?([^%s:%]]+)%]?: ")
-		if name and name ~= UnitName("player") and SquidBotsLite_InGroup(name) then dc.resumeUntil = nil end
 	end
 end
 
@@ -4150,11 +4161,14 @@ function dc.OnAddon(message)
 	-- sent only on the addon channel, so without this they would never show.
 	if parts[1] == "CHAT" then
 		local text = message:match("^CHAT\t(.*)$")
-		-- "Dungeon clear is not enabled for Heroic dungeons on this realm.": the tank already says it in the chat.
-		if text and text:find("^Dungeon clear is not enabled for") then return end
 		-- 3.4: the stand-alone DungeonClear addon prints the same line as "[DC] ...": with it loaded, it speaks alone.
 		if IsAddOnLoaded("DungeonClear") then return end
-		if text and text ~= "" then DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[" .. L.DC_LINE .. "]|r " .. text) end
+		-- "Not enabled for Heroic dungeons on this realm.": the bot's master also gets it from the bot, before or after;
+		-- the others only here. Same words within 3 s: said once (whatever their language).
+		if text and text ~= "" and not (dc.heard == text and GetTime() - dc.heardAt < 3) then
+			dc.said, dc.saidAt = text, GetTime()
+			DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[" .. L.DC_LINE .. "]|r " .. text)
+		end
 		return
 	end
 	-- 2.9.5: "MTEV <id> ready|running|done|left <name>": a boss event for the player who leads as main tank.
@@ -4693,6 +4707,7 @@ end
 
 ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, message)
 	if dc.IsAnswer(message) and dc.JustAnswered() and not dc.JustOrdered() then return true end
+	if dc.said and GetTime() - dc.saidAt < 3 and dc.BotLine(message) == dc.said then return true end
 end)
 for _, e in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM" }) do
 	ChatFrame_AddMessageEventFilter(e, function(_, _, message, name)

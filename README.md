@@ -153,6 +153,7 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 - Dungeon clear is found whatever the realm's language and with a dead tank, and the answer to Start is never hidden.
 - Dungeon clear: **Pause** only pauses and **Resume** only resumes, so a click on Pause no longer sets off a clear that had just paused by itself. A Resume the tank refuses is said in the chat.
 - Dungeon clear: after a /reload in the middle of a clear, its line under the bar and its panel show the state again at once.
+- Dungeon clear: a dungeon the realm does not open to it is said once, to every player of the group, not only to the bot's master.
 - Release: the tooltip says where the bots come back to life in a dungeon.
 - Known limit: the lines Dungeon Clear writes (why it stopped, what to do) come from the server, not from the addon: some can stay in English in the French addon. The addon itself is in English and French only.
 - "What is this bot doing?" shows on bots only, and its command is no longer said aloud on an older realm.
