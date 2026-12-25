@@ -60,7 +60,7 @@ local STRINGS = {
 		DC_P_DYN = "Dynamic", DC_P_LEEROY = "Leeroy", DC_P_ADV = "Advanced", DC_P_FAST = "Fast",
 		DC_BOSSES_T = "Bosses", DC_REFRESH = "Refresh", DC_GO = "Go", DC_NEXT = "Next boss: %s", DC_NONE = "none",
 		DC_NO_LIST = "No list yet: Refresh, inside a dungeon with a tank bot in your group.",
-		DC_PULL_T = "Pull mode", DC_STALLED = "blocked", DC_RESUME = "Resume",
+		DC_STILL_PAUSED = "Dungeon clear is still paused: the tank does not go on. Is someone in your group dead?", DC_PULL_T = "Pull mode", DC_STALLED = "blocked", DC_RESUME = "Resume",
 		TIP_DC_ON = "The tank leads the group through the dungeon, boss after boss, clearing the trash on the way. Inside a dungeon, with a tank bot in your group.",
 		TIP_DC_OFF = "Ends the clear: the bots come back to follow you.",
 		TIP_DC_PAUSE = "The tank stops where it is without ending the clear; click again to go on.",
@@ -201,7 +201,7 @@ local STRINGS = {
 		DC_P_DYN = "Dynamique", DC_P_LEEROY = "Leeroy", DC_P_ADV = "Avancé", DC_P_FAST = "Rapide",
 		DC_BOSSES_T = "Boss", DC_REFRESH = "Actualiser", DC_GO = "Go", DC_NEXT = "Prochain boss : %s", DC_NONE = "aucun",
 		DC_NO_LIST = "Pas encore de liste : Actualiser, dans un donjon avec un bot tank dans le groupe.",
-		DC_PULL_T = "Mode de pull", DC_STALLED = "bloqué", DC_RESUME = "Reprendre",
+		DC_STILL_PAUSED = "Dungeon clear est toujours en pause : le tank ne repart pas. Quelqu'un est mort dans le groupe ?", DC_PULL_T = "Mode de pull", DC_STALLED = "bloqué", DC_RESUME = "Reprendre",
 		TIP_DC_ON = "Le tank mène le groupe à travers le donjon, boss après boss, en nettoyant les packs en chemin. Dans un donjon, avec un bot tank dans le groupe.",
 		TIP_DC_OFF = "Arrête le clear : les bots reviennent vous suivre.",
 		TIP_DC_PAUSE = "Le tank s'arrête sur place sans finir le clear ; recliquez pour repartir.",
@@ -837,7 +837,7 @@ local ShowAlts, ShowSpecs
 -- whisper comes back). The answer is kept out of the chat. dc.module: nil (not known yet), "on", "off" (installed,
 -- DungeonClear.Enable = 0), "absent".
 -- One table for all of it: the client allows 200 locals in a file's main chunk.
-local dc = { module = nil, probeAt = nil, waitUntil = nil, pull = nil, PROBE_DELAY = 8, PROBE_WAIT = 5, LINE_KEEP = 6,
+local dc = { module = nil, probeAt = nil, waitUntil = nil, pull = nil, PROBE_DELAY = 8, PROBE_WAIT = 5, HELLO_WAIT = 2, LINE_KEEP = 6,
 	REPROBE_GAP = 10, ABSENT_KEEP = 60 }
 
 -- The player's dot commands (.dc, .playerbots, .coaworld) are whispered to oneself, never said: the server runs a
@@ -863,6 +863,28 @@ end
 
 function dc.Send(args)
 	SquidBotsLite_Command(".dc " .. args)
+end
+
+-- 3.7: the same orders as addon messages, whispered to oneself: their answers ("DC" HELLO, DISABLED, STATUS, ERROR)
+-- are the same in every language, when the sentences of ".dc" are translated by the realm.
+function dc.Cmd(args)
+	SendAddonMessage("DC", "CMD\t" .. args, "WHISPER", UnitName("player"))
+end
+
+-- Pause and Resume say which one they mean (".dc pause" only toggles): a click on Pause can no longer set off again
+-- a clear that has just paused by itself. The button's label that changed under the mouse: that click is dropped.
+function dc.Pause()
+	local now = GetTime()
+	if dc.flipAt and now - dc.flipAt < 0.5 then return end
+	local resume = dc.state == "paused"
+	if dc.noHello then
+		dc.Send("pause")
+	else
+		dc.orderAt = now
+		dc.Cmd("pause\t" .. (resume and "resume" or "pause"))
+	end
+	-- The tank's refusal (someone dead) only reaches the bot's master: said to the others by dc.Tick.
+	dc.resumeUntil = resume and now + 3 or nil
 end
 
 -- ".dc on" needs to be inside a dungeon; the tank bot leads (a player tanking has no tank bot to lead).
@@ -896,10 +918,22 @@ function dc.Tick()
 		dc.capsAsked = true
 		SquidBotsLite_World.Send("CAPS?", "caps")
 	end
-	if dc.module or not dc.probeAt then return end
 	local now = GetTime()
+	if dc.resumeUntil and now > dc.resumeUntil then
+		dc.resumeUntil = nil
+		if dc.enabled and dc.state == "paused" then Print(L.DC_STILL_PAUSED) end
+	end
+	if dc.module or not dc.probeAt then return end
 	if not dc.waitUntil then
 		if now < dc.probeAt then return end
+		-- 3.7: the addon message first; ".dc status" only without an answer (no module, or one before 2.8.1).
+		if not dc.helloUntil then
+			dc.helloUntil, dc.lastProbe = now + dc.HELLO_WAIT, now
+			dc.Cmd("hello")
+			return
+		end
+		if now <= dc.helloUntil then return end
+		dc.helloUntil, dc.noHello = nil, true
 		dc.waitUntil, dc.lastProbe = now + dc.PROBE_WAIT, now
 		SendChatMessage(".dc status", "WHISPER", nil, UnitName("player"))
 	elseif now > dc.waitUntil then
@@ -912,7 +946,7 @@ end
 -- probe tells on or off; a probe that missed it ("absent") is made again.
 function SquidBotsLite_OnCaps(caps)
 	if caps.dc == "0" then
-		dc.noDc, dc.module, dc.waitUntil = true, "absent", nil
+		dc.noDc, dc.module, dc.waitUntil, dc.helloUntil = true, "absent", nil, nil
 		if dc.panel then dc.panel:Hide() end
 	elseif caps.dc == "1" then
 		dc.noDc = nil
@@ -921,7 +955,7 @@ function SquidBotsLite_OnCaps(caps)
 end
 
 function dc.Probing()
-	return dc.waitUntil and GetTime() <= dc.waitUntil
+	return dc.helloUntil or dc.waitUntil and GetTime() <= dc.waitUntil
 end
 
 function dc.InDungeon()
@@ -948,14 +982,8 @@ end
 -- frames see an event before our frame does, so their filter only reads, and the handler decides.
 function dc.IsAnswer(message)
 	return message:find("^mod%-dungeon%-clear is disabled on this server") or message == "No tank bot found in your group."
-		or message == "This command must be used in-game." or dc.IsNoLivingTank(message)
-end
-
--- 3.7: the group's tank is dead. In any words that say so, that line proves the module is there: after a /reload
--- on a wipe, the probe no longer ends on "absent". Only asked about lines that come while the probe waits.
-function dc.IsNoLivingTank(message)
-	local text = message:lower()
-	return text:find("%f[%a]tank") and (text:find("%f[%a]dead%f[%A]") or text:find("%f[%a]alive%f[%A]") or text:find("%f[%a]living%f[%A]")) and true
+		or message == "Aucun bot tank dans ton groupe." or message == "Kein Tank-Bot in deiner Gruppe."
+		or message == "This command must be used in-game."
 end
 
 -- An order of the player's (Start, Go...) just sent: its answer is never taken for the probe's and hidden.
@@ -4098,6 +4126,20 @@ function dc.OnAddon(message)
 		if not tab then break end
 		start = tab + 1
 	end
+	-- The answers to dc.Cmd (one's own "CMD" may come back too: nothing to read in it).
+	if parts[1] == "HELLO" or parts[1] == "DISABLED" then
+		dc.module, dc.waitUntil, dc.helloUntil, dc.noHello = parts[1] == "HELLO" and "on" or "off", nil, nil, nil
+		dc.answeredAt = GetTime()
+		dc.RefreshPanel()
+		return
+	elseif parts[1] == "ERROR" then
+		-- Only the answer to a click: the probe's is for nobody, and the DungeonClear addon prints its own.
+		if dc.orderAt and GetTime() - dc.orderAt < 5 and parts[2] and not IsAddOnLoaded("DungeonClear") then
+			dc.orderAt, dc.resumeUntil = nil, nil
+			DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[" .. L.DC_LINE .. "]|r " .. parts[2])
+		end
+		return
+	end
 	-- "CHAT": the tank's lines for the player (why the clear stopped or paused, a door, a stall, "pulling X"),
 	-- sent only on the addon channel, so without this they would never show.
 	if parts[1] == "CHAT" then
@@ -4133,12 +4175,14 @@ function dc.OnAddon(message)
 		return
 	end
 	if parts[1] ~= "STATUS" then return end
-	if dc.module ~= "on" then dc.module, dc.waitUntil = "on", nil end
+	if dc.module ~= "on" then dc.module, dc.waitUntil, dc.helloUntil = "on", nil, nil end
 	dc.pull = tonumber(parts[9] or "")
 	dc.fast = nil
 	if parts[11] == "1" or parts[11] == "0" then dc.fast = parts[11] == "1" end
-	local wasRunning = dc.enabled
+	local wasRunning, wasPaused = dc.enabled, dc.state == "paused"
 	dc.enabled, dc.state, dc.detail, dc.stall = parts[2] == "1", parts[7] or "", parts[8] or "", parts[5] or ""
+	if (dc.state == "paused") ~= wasPaused then dc.flipAt = GetTime() end
+	if dc.state ~= "paused" then dc.resumeUntil = nil end
 	-- A clear that starts (whoever started it) turns Main tank off: the two never run together.
 	if dc.enabled and not wasRunning and SquidBotsLite_MainTankOffForDc then SquidBotsLite_MainTankOffForDc() end
 	dc.nextBoss = parts[4] ~= "None" and parts[4] or nil
@@ -4256,7 +4300,7 @@ function dc.BuildPanel()
 		end
 	end
 	Row(-110, { { 74, "DC_ON", function() dc.Start() end, "TIP_DC_ON", "on" }, { 74, "DC_OFF", function() dc.Send("off") end, "TIP_DC_OFF", "off" },
-		{ 74, "DC_PAUSE_B", function() dc.Send("pause") end, "TIP_DC_PAUSE", "pause" },
+		{ 74, "DC_PAUSE_B", function() dc.Pause() end, "TIP_DC_PAUSE", "pause" },
 		{ 74, "DC_SKIP_B", function() dc.Send("skip") end, "TIP_DC_SKIP" } })
 	f.pullTitle = dc.Heading(f, -138)
 	-- ".dc pull off|on|dynamic|fast": off = Leeroy, on = Advanced; Fast only where the clear has it. The lit one follows the tank's STATUS.

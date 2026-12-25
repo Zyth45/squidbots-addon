@@ -150,7 +150,8 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 - A bot that joins just after another is recognised without waiting for the next group change, and a lost role answer is asked once more.
 - A bar hidden with /sbl hide hides again once the last offer is gone.
 - World panel: a request without an answer is sent once more (never an order), and "Not on this realm" is no longer said for a feature that worked before.
-- Dungeon clear is still found after a /reload while the tank is dead, and the answer to Start is never hidden.
+- Dungeon clear is found whatever the realm's language and with a dead tank, and the answer to Start is never hidden.
+- Dungeon clear: **Pause** only pauses and **Resume** only resumes, so a click on Pause no longer sets off a clear that had just paused by itself. A Resume the tank refuses is said in the chat.
 - Release: the tooltip says where the bots come back to life in a dungeon.
 - Known limit: the lines Dungeon Clear writes (why it stopped, what to do) are in English, in the French addon too.
 - "What is this bot doing?" shows on bots only, and its command is no longer said aloud on an older realm.
