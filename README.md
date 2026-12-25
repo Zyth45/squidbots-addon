@@ -153,7 +153,7 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 - Dungeon clear is found whatever the realm's language and with a dead tank, and the answer to Start is never hidden.
 - Dungeon clear: **Pause** only pauses and **Resume** only resumes, so a click on Pause no longer sets off a clear that had just paused by itself. A Resume the tank refuses is said in the chat.
 - Release: the tooltip says where the bots come back to life in a dungeon.
-- Known limit: the lines Dungeon Clear writes (why it stopped, what to do) are in English, in the French addon too.
+- Known limit: the lines Dungeon Clear writes (why it stopped, what to do) come from the server, not from the addon: some can stay in English in the French addon.
 - "What is this bot doing?" shows on bots only, and its command is no longer said aloud on an older realm.
 
 **3.5.1** (2026-12-23, for CoA Bots 3.5.0 and later)
