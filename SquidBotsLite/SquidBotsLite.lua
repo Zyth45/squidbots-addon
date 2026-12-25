@@ -884,7 +884,7 @@ function dc.Pause()
 		dc.Cmd("pause\t" .. (resume and "resume" or "pause"))
 	end
 	-- The tank's refusal (someone dead) only reaches the bot's master: said to the others by dc.Tick.
-	dc.resumeUntil = resume and now + 3 or nil
+	dc.resumeUntil = resume and now + 5 or nil
 end
 
 -- ".dc on" needs to be inside a dungeon; the tank bot leads (a player tanking has no tank bot to lead).
@@ -1000,15 +1000,19 @@ end
 function dc.OnSystem(message)
 	if message:find("^mod%-dungeon%-clear is disabled on this server") then
 		if dc.Probing() then dc.answeredAt = GetTime() end
-		dc.module, dc.waitUntil = "off", nil
+		dc.module, dc.waitUntil, dc.helloUntil = "off", nil, nil
 	elseif dc.Probing() and dc.IsAnswer(message) then
-		dc.module, dc.waitUntil, dc.answeredAt = "on", nil, GetTime()
+		dc.module, dc.waitUntil, dc.helloUntil, dc.answeredAt = "on", nil, nil, GetTime()
+	elseif dc.resumeUntil then
+		-- "TankBot: why it does not go on", to the bot's master: no need for our own line after it.
+		local name = message:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^%[?([^%s:%]]+)%]?: ")
+		if name and name ~= UnitName("player") and SquidBotsLite_InGroup(name) then dc.resumeUntil = nil end
 	end
 end
 
 function dc.OnWhisperBack(message, name)
 	if message == ".dc status" and name == UnitName("player") and dc.Probing() then
-		dc.module, dc.waitUntil, dc.answeredAt = "absent", nil, GetTime()
+		dc.module, dc.waitUntil, dc.helloUntil, dc.answeredAt = "absent", nil, nil, GetTime()
 	end
 end
 
@@ -4130,6 +4134,8 @@ function dc.OnAddon(message)
 	if parts[1] == "HELLO" or parts[1] == "DISABLED" then
 		dc.module, dc.waitUntil, dc.helloUntil, dc.noHello = parts[1] == "HELLO" and "on" or "off", nil, nil, nil
 		dc.answeredAt = GetTime()
+		-- After a /reload in the middle of a clear, HELLO does not say how it stands: asked for (the answer is a STATUS).
+		if dc.module == "on" and dc.InDungeon() and GetNumPartyMembers() + GetNumRaidMembers() > 0 then dc.Cmd("status\tsilent") end
 		dc.RefreshPanel()
 		return
 	elseif parts[1] == "ERROR" then
