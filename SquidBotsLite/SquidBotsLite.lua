@@ -881,8 +881,8 @@ end
 function dc.Pause()
 	local now = GetTime()
 	if dc.flipAt and now - dc.flipAt < 0.5 then return end
-	-- Back online, the state not known yet (no STATUS since loading): asked for first, and dc.OnAddon pauses only a clear
-	-- that runs. A pause sent to a clear already paused would keep it so. No answer in 2 s: the next click goes as it is.
+	-- A safety only: the panel's button is off until a STATUS says a clear runs. Called with the state unknown, it asks
+	-- for it first, and dc.OnAddon pauses only a clear that runs. No answer in 2 s: the next call goes as it is.
 	if not dc.state and not dc.noHello and not (dc.stateAt and now - dc.stateAt >= 2) then
 		if not dc.stateAt then
 			dc.stateAt, dc.orderAt = now, now
@@ -4176,7 +4176,8 @@ function dc.OnAddon(message)
 	-- "CHAT": the tank's lines for the player (why the clear stopped or paused, a door, a stall, "pulling X"),
 	-- sent only on the addon channel, so without this they would never show.
 	if parts[1] == "CHAT" then
-		-- "Paused while you were offline" comes without a STATUS: any line heard while the state is unknown asks for it.
+		-- A line on the addon channel while the state is unknown asks for it. ("Paused while you were offline" is a system
+		-- line, not one of these: the state then comes with HELLO's or the panel's question.)
 		if not dc.state and not dc.stateAt then
 			dc.stateAt = GetTime()
 			dc.Cmd("status\tsilent")
