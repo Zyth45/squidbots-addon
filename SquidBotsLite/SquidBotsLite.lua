@@ -881,6 +881,16 @@ end
 function dc.Pause()
 	local now = GetTime()
 	if dc.flipAt and now - dc.flipAt < 0.5 then return end
+	-- Back online, the state not known yet (no STATUS since loading): asked for first, and dc.OnAddon pauses only a clear
+	-- that runs. A pause sent to a clear already paused would keep it so. No answer in 2 s: the next click goes as it is.
+	if not dc.state and not dc.noHello and not (dc.stateAt and now - dc.stateAt >= 2) then
+		if not dc.stateAt then
+			dc.stateAt, dc.orderAt = now, now
+			dc.Cmd("status\tsilent")
+		end
+		dc.pauseAt = now
+		return
+	end
 	local resume = dc.state == "paused"
 	if dc.noHello then
 		dc.Send("pause")
@@ -4166,6 +4176,11 @@ function dc.OnAddon(message)
 	-- "CHAT": the tank's lines for the player (why the clear stopped or paused, a door, a stall, "pulling X"),
 	-- sent only on the addon channel, so without this they would never show.
 	if parts[1] == "CHAT" then
+		-- "Paused while you were offline" comes without a STATUS: any line heard while the state is unknown asks for it.
+		if not dc.state and not dc.stateAt then
+			dc.stateAt = GetTime()
+			dc.Cmd("status\tsilent")
+		end
 		local text = message:match("^CHAT\t(.*)$")
 		-- 3.4: the stand-alone DungeonClear addon prints the same line as "[DC] ...": with it loaded, it speaks alone.
 		if IsAddOnLoaded("DungeonClear") then return end
@@ -4233,6 +4248,10 @@ function dc.OnAddon(message)
 	dc.line:Show()
 	dc.RefreshPanel()
 	if SquidBotsLite_MainTankRefresh then SquidBotsLite_MainTankRefresh() end
+	-- The click on Pause that waited for this answer (dc.Pause).
+	local waited = dc.pauseAt
+	dc.pauseAt = nil
+	if waited and GetTime() - waited < 2 and dc.enabled and dc.state ~= "paused" then dc.Pause() end
 end
 
 -- ---------------------------------------------------------------------------
