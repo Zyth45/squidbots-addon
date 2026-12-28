@@ -1743,7 +1743,10 @@ function W.Refresh()
 		f.askLine:SetText("")
 	end
 	local catControls = { f.search, f.catRefresh, f.slotBtn, f.usable, f.usableText, f.prev, f.next, f.pageText }
-	for _, c in ipairs(catControls) do if cat then c:Show() else c:Hide() end end
+	-- The recipes use the box and the sort button too: hiding the box, even to show it again, takes its focus away.
+	for _, c in ipairs(catControls) do
+		if cat or (recipes and (c == f.search or c == f.slotBtn)) then c:Show() else c:Hide() end
+	end
 	-- The box keeps each view's own text (the catalogue's search, the recipes' search).
 	local searchFor = recipes and "recipes" or cat and "cat" or nil
 	if searchFor and f.searchFor ~= searchFor then
@@ -1753,8 +1756,6 @@ function W.Refresh()
 	f.search:ClearAllPoints()
 	f.search:SetPoint("TOPLEFT", 24, recipes and -68 or -142)
 	if recipes then
-		f.search:Show()
-		f.slotBtn:Show()
 		f.searchHint:SetText((f.search:GetText() == "" and not f.search:HasFocus()) and T("A_SEARCH") or "")
 		f.slotBtn:SetText(string.format(T("A_SORT"), T("A_SORT_" .. (W.art.sort or "best"))))
 		W.PlaceText(f.slotBtn)
