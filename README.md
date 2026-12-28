@@ -1,6 +1,6 @@
 # SquidBots Manager
 
-A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.7.0**, made for CoA Bots 3.7.
+A World of Warcraft 3.3.5 addon for [CoA Bots](https://github.com/Zyth45/mod-playerbots): your bots, without a window in the way. Current version: **3.7.1**, made for CoA Bots 3.7.
 
 A thin bar of buttons, the bots' roles drawn straight onto the party frames you already have, and offers arriving as small toasts. And for those who play their own alts as bots: **My alts**, **teams**, and a **bot sheet** for every one of them (gear in 3D, bags, quests, talents, favourite mount).
 
@@ -135,7 +135,11 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 
 ## Changes
 
-**3.7.0** (for CoA Bots 3.7)
+**3.7.1** (2026-12-29, for CoA Bots 3.7)
+- Artisans tab: the **Profession** button lists the professions again. It opened the menu of the Guild catalogue (#5).
+- Artisans tab: the **Search a recipe** box keeps the cursor when you click it, and the recipes are filtered while you type (#6).
+
+**3.7.0** (2026-12-27, for CoA Bots 3.7)
 - **Stat weights** (bot sheet, Info tab, or `/sbl weights <name>`): see how much your alt values each stat for its specialization, set any of them, give one or all back. Your own alts only; the alt keeps what it wears until its next loot, or Best gear. Needs CoA Bots 3.7.
 - **Fast pull mode** (Dungeon clear panel): runs straight into every pack and hardly stops for mana, for a group that outgears the dungeon. Needs CoA Bots 3.7.
 - **Key bindings to recruit**: ask for a tank, a healer or damage (Esc > Key Bindings > SquidBots Manager; no key is set by default).
@@ -156,6 +160,7 @@ Everything it sends is a chat command mod-playerbots already understands: it nev
 - Dungeon clear: after a /reload in the middle of a clear, its line under the bar and its panel show the state again at once.
 - Dungeon clear: a dungeon the realm does not open to it is said once, to every player of the group, not only to the bot's master.
 - Release: the tooltip says where the bots come back to life in a dungeon.
+- Known limit: 5 seconds after you click Resume, the addon tells you if Dungeon clear is still paused. That line can show by mistake if your latency is above 5 seconds, and can be missing if a bot of your group sends you a system message in the meantime.
 - Known limit: the lines Dungeon Clear writes (why it stopped, what to do) come from the server, not from the addon: some can stay in English in the French addon. The addon itself is in English and French only.
 - "What is this bot doing?" shows on bots only, and its command is no longer said aloud on an older realm.
 
