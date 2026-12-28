@@ -855,7 +855,7 @@ function W.Build()
 	f.filter:SetHeight(W.BUTTON_H)
 	f.filter:SetPoint("TOPLEFT", 18, -68)
 	W.StyleButton(f.filter, W.ICONS.filter)
-	f.filter:SetScript("OnClick", function() W.FilterMenu() end)
+	f.filter:SetScript("OnClick", function() W.ArtisanFilterMenu() end)
 	f.menu = CreateFrame("Frame", "SquidBotsLiteWorldMenu", UIParent, "UIDropDownMenuTemplate")
 	-- The Guild tab: a banner (the guild, its members online, free bots, the activity under way with Cancel) holding the
 	-- four views as smaller buttons, apart from the main tabs.
@@ -1187,7 +1187,7 @@ function W.Scroll(delta)
 end
 
 -- The professions the artisans have, to filter on.
-function W.FilterMenu()
+function W.ArtisanFilterMenu()
 	local seen, ids = {}, {}
 	for _, b in ipairs(W.art.bots) do
 		for _, sk in ipairs(b.skills) do if not seen[sk.id] then seen[sk.id] = true; table.insert(ids, sk.id) end end
